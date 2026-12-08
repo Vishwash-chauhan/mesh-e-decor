@@ -161,15 +161,12 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
   };
 
   const handleOrderOnWhatsApp = () => {
-    const totalFormatted = (product.numericPrice * quantity).toLocaleString("en-IN");
     const currentUrl = typeof window !== "undefined" ? window.location.href : "";
     const message = `Hello Mesh ‘E’ Decor, I would like to place an order:
 
 • Product: ${product.code}
 • Category: ${product.category}
 • Quantity: ${quantity}
-• Unit Price: ${product.price}
-• Estimated Total: ₹${totalFormatted}
 
 Product Link: ${currentUrl}
 
