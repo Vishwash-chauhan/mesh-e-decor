@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
+import MaterialSymbolsFont from "@/components/MaterialSymbolsFont";
 import "./globals.css";
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -85,27 +86,18 @@ export default function RootLayout({
       className={`${cormorantGaramond.variable} ${plusJakartaSans.variable} scroll-smooth`}
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="preload"
           as="style"
           href={MATERIAL_SYMBOLS_URL}
-        />
-        <link
-          rel="stylesheet"
-          href={MATERIAL_SYMBOLS_URL}
-          media="all"
         />
       </head>
       <body
         suppressHydrationWarning
         className="bg-alabaster text-espresso sans-refined antialiased selection:bg-goldaccent/20 selection:text-espresso font-light"
       >
+        <MaterialSymbolsFont href={MATERIAL_SYMBOLS_URL} />
         <CartProvider>{children}</CartProvider>
       </body>
     </html>
