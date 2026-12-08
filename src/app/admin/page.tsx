@@ -219,8 +219,8 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Compress & resize image on client (max 1000x1000 JPEG) for fast, free cloud DB & WhatsApp OG preview support
-  const compressImageFile = (file: File, maxDim = 1000, quality = 0.85): Promise<File> => {
+  // Compress & resize image on client (max 800x800 WebP) for fast, free cloud DB & WhatsApp OG preview support
+  const compressImageFile = (file: File, maxDim = 800, quality = 0.8): Promise<File> => {
     return new Promise((resolve) => {
       const img = new window.Image();
       const objectUrl = URL.createObjectURL(file);
@@ -255,12 +255,12 @@ export default function AdminDashboardPage() {
             }
             const compressedFile = new File(
               [blob],
-              file.name.replace(/\.[^.]+$/, ".jpg"),
-              { type: "image/jpeg" }
+              file.name.replace(/\.[^.]+$/, ".webp"),
+              { type: "image/webp" }
             );
             resolve(compressedFile);
           },
-          "image/jpeg",
+          "image/webp",
           quality
         );
       };
