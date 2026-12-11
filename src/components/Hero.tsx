@@ -8,7 +8,7 @@ interface HeroProps {
   onOpenConcierge?: () => void;
 }
 
-export default function Hero({}: HeroProps) {
+export default function Hero({ }: HeroProps) {
   return (
     <section className="relative w-full min-h-screen min-h-svh bg-[#110E0C] text-alabaster overflow-hidden flex flex-col justify-between border-b border-borderdelicate/30">
       {/* ========================================================= */}
@@ -233,7 +233,7 @@ export default function Hero({}: HeroProps) {
                 02 / Premium Materials
               </span>
               <p className="text-[11px] sm:text-xs text-alabaster/70 font-light">
-                Pure solid brass, fine silver plating &amp; natural inlays
+                Fine silver/brass plating &amp; natural inlays
               </p>
             </div>
 
