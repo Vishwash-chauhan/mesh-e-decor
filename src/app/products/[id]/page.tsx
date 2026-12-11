@@ -17,6 +17,10 @@ interface ProductPageProps {
   params: Promise<{ id: string }>;
 }
 
+interface ProductDetailData extends ProductItem {
+  relatedItems?: ProductItem[];
+}
+
 export default function ProductDetailPage({ params }: ProductPageProps) {
   const resolvedParams = use(params);
   const productId = resolvedParams.id;
@@ -27,7 +31,7 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
       p.id === productId
   );
 
-  const [product, setProduct] = useState<ProductItem | null>(staticProduct || null);
+  const [product, setProduct] = useState<ProductDetailData | null>(staticProduct || null);
   const [loading, setLoading] = useState(!staticProduct);
 
   useEffect(() => {
@@ -150,9 +154,16 @@ export default function ProductDetailPage({ params }: ProductPageProps) {
     return notFound();
   }
 
-  const relatedProducts = PRODUCTS.filter(
-    (p) => p.category === product.category && p.id !== product.id
-  ).slice(0, 3);
+  const relatedProducts =
+    product.relatedItems && product.relatedItems.length > 0
+      ? product.relatedItems
+      : PRODUCTS.filter(
+          (p) => p.category === product.category && p.id !== product.id
+        ).slice(0, 3);
+
+  const hasCustomVariants = Boolean(
+    product.relatedItems && product.relatedItems.length > 0
+  );
 
   const handleAddToCart = () => {
     addToCart(product, quantity);
@@ -220,7 +231,7 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
         </nav>
 
         {/* Product Detail Main Grid */}
-        <section className="w-full py-12 sm:py-20 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80">
+        <section className="w-full pt-5 pb-10 sm:pt-8 sm:pb-16 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80">
           <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             {/* Left Column: Product Artwork Display */}
             <div className="lg:col-span-7 flex flex-col gap-4 relative animate-luxury-fade-up">
@@ -373,6 +384,41 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                 </div>
               )}
 
+
+              {hasCustomVariants && (
+                <div className="w-full mb-8">
+                  <span className="block text-[10px] uppercase tracking-[0.2em] text-mute font-medium mb-3">
+                    Available Variants
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {relatedProducts.map((variant) => (
+                      <Link
+                        key={variant.id}
+                        href={`/products/${encodeURIComponent(variant.code)}`}
+                        className="group flex items-center gap-2.5 p-2 border border-borderdelicate bg-surface hover:border-espresso transition-colors"
+                      >
+                        <div className="relative w-11 h-11 bg-canvas shrink-0 overflow-hidden border border-borderdelicate/60">
+                          <Image
+                            src={variant.image}
+                            alt={variant.code}
+                            fill
+                            className="object-cover"
+                            unoptimized={variant.image.startsWith("data:")}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-medium text-espresso group-hover:text-golddeep truncate">
+                            {variant.code}
+                          </div>
+                          <div className="text-[10px] text-mute truncate">
+                            {variant.price}
+                          </div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Quantity Controller */}
               <div className="w-full mb-8">
@@ -528,19 +574,13 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
         </section>
         */}
 
-        {/* Product Catalogue Repertoire */}
-        <Collection
-          onInquirePiece={handleInquirePiece}
-          onOpenConcierge={handleOpenConcierge}
-        />
-
         {/* Related Products Grid */}
         {relatedProducts.length > 0 && (
           <section className="w-full bg-alabaster py-16 sm:py-24 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80">
             <div className="max-w-7xl mx-auto">
               <div className="mb-10 text-center">
                 <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium block mb-2">
-                  Curated Repertoire
+                  {hasCustomVariants ? "Variants & Companion Pieces" : "Curated Repertoire"}
                 </span>
                 <h3 className="serif-display text-3xl sm:text-4xl text-espresso font-normal">
                   Related Products
@@ -560,6 +600,12 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
             </div>
           </section>
         )}
+
+        {/* Product Catalogue Repertoire */}
+        <Collection
+          onInquirePiece={handleInquirePiece}
+          onOpenConcierge={handleOpenConcierge}
+        />
       </main>
 
       {/* Footer */}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS } from "@/data/products";
+import { syncBidirectionalRelatedProducts } from "@/lib/relatedProducts";
 
 const COOKIE_NAME = "admin_auth_token";
 const SESSION_VALUE = "authenticated_atelier_curator_session_token";
@@ -37,6 +38,7 @@ async function ensureSeeded() {
         images: JSON.stringify(p.images || []),
         description: p.description || "",
         dimensions: p.dimensions || "",
+        relatedProducts: JSON.stringify(p.relatedProducts || []),
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : idx,
       })),
@@ -82,6 +84,13 @@ export async function GET(req: Request) {
         }
       }
 
+      let relatedList: string[] = [];
+      try {
+        relatedList = JSON.parse(p.relatedProducts || "[]");
+      } catch {
+        relatedList = [];
+      }
+
       // Serve Base64 DB images via lightweight HTTP image route on storefront to keep JSON tiny
       const resolvedCoverImage =
         !isAdmin && p.image.startsWith("data:")
@@ -99,6 +108,7 @@ export async function GET(req: Request) {
         ...(isAdmin ? { images: imagesList } : {}),
         description: p.description || "",
         dimensions: p.dimensions || "",
+        relatedProducts: relatedList,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
@@ -131,6 +141,7 @@ export async function POST(req: Request) {
       images,
       description,
       dimensions,
+      relatedProducts,
       featured,
     } = body;
 
@@ -174,6 +185,9 @@ export async function POST(req: Request) {
       : [category];
 
     const imagesArray = Array.isArray(images) ? images : [];
+    const relatedProductsArray = Array.isArray(relatedProducts)
+      ? relatedProducts.map((c) => String(c).trim().toUpperCase()).filter(Boolean)
+      : [];
 
     const minOrderAgg = await prisma.product.aggregate({
       _min: { sortOrder: true },
@@ -191,10 +205,19 @@ export async function POST(req: Request) {
         images: JSON.stringify(imagesArray),
         description: description || "",
         dimensions: dimensions ? String(dimensions).trim() : "",
+        relatedProducts: JSON.stringify(relatedProductsArray),
         featured: isFeatured,
         sortOrder: nextSortOrder,
       },
     });
+
+    if (relatedProductsArray.length > 0) {
+      await syncBidirectionalRelatedProducts({
+        currentCode: productCode,
+        previousCodes: [],
+        nextCodes: relatedProductsArray,
+      });
+    }
 
     return NextResponse.json({ success: true, product: created }, { status: 201 });
   } catch (error: any) {

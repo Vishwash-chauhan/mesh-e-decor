@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import {
+  parseRelatedCodes,
+  syncBidirectionalRelatedProducts,
+} from "@/lib/relatedProducts";
 
 const COOKIE_NAME = "admin_auth_token";
 const SESSION_VALUE = "authenticated_atelier_curator_session_token";
@@ -51,10 +55,96 @@ export async function GET(
       imagesList = [];
     }
 
+    const relatedCodes = parseRelatedCodes(product.relatedProducts);
+    const selfCode = product.code.toUpperCase();
+
+    const matched = await prisma.product.findMany({
+      where: {
+        OR: [
+          ...(relatedCodes.length > 0 ? [{ code: { in: relatedCodes } }] : []),
+          { relatedProducts: { contains: `"${selfCode}"` } },
+        ],
+      },
+      select: {
+        id: true,
+        code: true,
+        price: true,
+        numericPrice: true,
+        category: true,
+        image: true,
+        dimensions: true,
+        relatedProducts: true,
+      },
+    });
+
+    const exactReverseMatches = matched.filter((item) => {
+      if (item.code.toUpperCase() === selfCode) return false;
+      if (relatedCodes.includes(item.code.toUpperCase())) return true;
+      return parseRelatedCodes(item.relatedProducts).includes(selfCode);
+    });
+
+    // Include sibling variants from reverse-matched products (e.g. if A lists [B, C], B sees both A and C)
+    const siblingCodes = exactReverseMatches.flatMap((item) =>
+      parseRelatedCodes(item.relatedProducts)
+    );
+
+    const orderedCodes = Array.from(
+      new Set([
+        ...relatedCodes,
+        ...exactReverseMatches.map((item) => item.code.toUpperCase()),
+        ...siblingCodes,
+      ])
+    ).filter((c) => c !== selfCode);
+
+    const missingSiblingCodes = orderedCodes.filter(
+      (c) => !exactReverseMatches.some((item) => item.code.toUpperCase() === c)
+    );
+
+    const extraSiblings =
+      missingSiblingCodes.length > 0
+        ? await prisma.product.findMany({
+            where: { code: { in: missingSiblingCodes } },
+            select: {
+              id: true,
+              code: true,
+              price: true,
+              numericPrice: true,
+              category: true,
+              image: true,
+              dimensions: true,
+              relatedProducts: true,
+            },
+          })
+        : [];
+
+    const byCode = new Map(
+      [...exactReverseMatches, ...extraSiblings].map((item) => [
+        item.code.toUpperCase(),
+        item,
+      ])
+    );
+
+    const relatedItems = orderedCodes
+      .map((c) => byCode.get(c))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .map((item) => ({
+        id: item.id,
+        code: item.code,
+        price: item.price,
+        numericPrice: item.numericPrice,
+        category: item.category,
+        image: item.image.startsWith("data:")
+          ? `/api/products/${encodeURIComponent(item.code)}/image`
+          : item.image,
+        dimensions: item.dimensions || "",
+      }));
+
     return NextResponse.json({
       ...product,
       categories: categoriesList,
       images: imagesList,
+      relatedProducts: orderedCodes,
+      relatedItems,
     });
   } catch (error) {
     return NextResponse.json(
@@ -87,6 +177,7 @@ export async function PUT(
       images,
       description,
       dimensions,
+      relatedProducts,
       featured,
     } = body;
 
@@ -142,6 +233,20 @@ export async function PUT(
         ? JSON.stringify([category])
         : existing.categories;
 
+    const previousRelatedCodes = parseRelatedCodes(existing.relatedProducts);
+    const nextRelatedCodes =
+      relatedProducts !== undefined
+        ? Array.isArray(relatedProducts)
+          ? Array.from(
+              new Set(
+                relatedProducts
+                  .map((c) => String(c).trim().toUpperCase())
+                  .filter((c) => c && c !== (newCode || existing.code))
+              )
+            )
+          : []
+        : previousRelatedCodes;
+
     const updated = await prisma.product.update({
       where: { id: existing.id },
       data: {
@@ -154,9 +259,21 @@ export async function PUT(
         ...(images !== undefined ? { images: JSON.stringify(Array.isArray(images) ? images : []) } : {}),
         description: description ?? existing.description,
         dimensions: dimensions !== undefined ? String(dimensions).trim() : existing.dimensions,
+        ...(relatedProducts !== undefined
+          ? { relatedProducts: JSON.stringify(nextRelatedCodes) }
+          : {}),
         ...(featured !== undefined ? { featured: Boolean(featured) } : {}),
       },
     });
+
+    if (relatedProducts !== undefined || (newCode && newCode !== existing.code)) {
+      await syncBidirectionalRelatedProducts({
+        currentCode: newCode || existing.code,
+        previousCodes: previousRelatedCodes,
+        nextCodes: nextRelatedCodes,
+        previousSelfCode: existing.code,
+      });
+    }
 
     return NextResponse.json({ success: true, product: updated });
   } catch (error) {

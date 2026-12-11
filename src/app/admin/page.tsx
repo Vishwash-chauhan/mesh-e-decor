@@ -16,6 +16,7 @@ interface ProductData {
   images?: string[];
   description?: string;
   dimensions?: string;
+  relatedProducts?: string[];
   featured?: boolean;
   sortOrder?: number;
 }
@@ -54,6 +55,9 @@ export default function AdminDashboardPage() {
   const [images, setImages] = useState<string[]>([]); // Rest of the images (Gallery)
   const [description, setDescription] = useState("");
   const [dimensions, setDimensions] = useState("");
+  const [relatedProducts, setRelatedProducts] = useState<string[]>([]);
+  const [relatedDropdownOpen, setRelatedDropdownOpen] = useState(false);
+  const [relatedSearch, setRelatedSearch] = useState("");
   const [featured, setFeatured] = useState(false);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
   const [featuredNotice, setFeaturedNotice] = useState<string | null>(null);
@@ -151,6 +155,9 @@ export default function AdminDashboardPage() {
     setImages([]);
     setDescription("");
     setDimensions("");
+    setRelatedProducts([]);
+    setRelatedDropdownOpen(false);
+    setRelatedSearch("");
     setFeatured(false);
     setFormError(null);
     setUploadError(null);
@@ -172,6 +179,9 @@ export default function AdminDashboardPage() {
     setImages(p.images && Array.isArray(p.images) ? p.images : []);
     setDescription(p.description || "");
     setDimensions(p.dimensions || "");
+    setRelatedProducts(Array.isArray(p.relatedProducts) ? p.relatedProducts : []);
+    setRelatedDropdownOpen(false);
+    setRelatedSearch("");
     setFeatured(Boolean(p.featured));
     setFormError(null);
     setUploadError(null);
@@ -474,6 +484,7 @@ export default function AdminDashboardPage() {
       images,
       description: description.trim(),
       dimensions: dimensions.trim(),
+      relatedProducts,
       featured,
     };
 
@@ -1667,6 +1678,134 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full bg-surface border border-borderdelicate p-2.5 text-[16px] sm:text-xs text-espresso focus:outline-none focus:border-espresso min-h-[80px]"
                 />
+              </div>
+
+              {/* Related Products / Variants */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.18em] text-mute mb-1 font-medium">
+                  Related Products / Variants ({relatedProducts.length} selected)
+                </label>
+
+                {relatedProducts.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {relatedProducts.map((relCode) => {
+                      const matched = products.find((item) => item.code === relCode);
+                      return (
+                        <span
+                          key={relCode}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-canvas border border-borderdelicate text-[11px] text-espresso"
+                        >
+                          <span className="font-medium">{relCode}</span>
+                          {matched?.price && (
+                            <span className="text-mute text-[10px]">{matched.price}</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRelatedProducts((prev) =>
+                                prev.filter((item) => item !== relCode)
+                              )
+                            }
+                            className="text-mute hover:text-red-700 ml-0.5 cursor-pointer font-bold"
+                            aria-label={`Remove ${relCode}`}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setRelatedDropdownOpen((prev) => !prev)}
+                    className="w-full bg-surface border border-borderdelicate p-2.5 text-left text-xs text-espresso flex items-center justify-between cursor-pointer hover:border-espresso min-h-[40px]"
+                  >
+                    <span className="text-subdued">
+                      {relatedProducts.length === 0
+                        ? "Select related products or variants..."
+                        : `${relatedProducts.length} product${relatedProducts.length > 1 ? "s" : ""} selected`}
+                    </span>
+                    <span className="material-symbols-outlined text-[16px] text-mute">
+                      {relatedDropdownOpen ? "arrow_upward" : "arrow_downward"}
+                    </span>
+                  </button>
+
+                  {relatedDropdownOpen && (
+                    <div className="mt-1 border border-borderdelicate bg-surface shadow-md max-h-56 overflow-y-auto">
+                      <div className="p-2 border-b border-borderdelicate sticky top-0 bg-surface z-10">
+                        <input
+                          type="text"
+                          value={relatedSearch}
+                          onChange={(e) => setRelatedSearch(e.target.value)}
+                          placeholder="Search by code or category..."
+                          className="w-full bg-alabaster border border-borderdelicate px-2.5 py-1.5 text-[16px] sm:text-xs text-espresso focus:outline-none focus:border-espresso"
+                        />
+                      </div>
+
+                      <div className="divide-y divide-borderdelicate/50">
+                        {products
+                          .filter((candidate) => {
+                            if (editingProduct && candidate.code === editingProduct.code) {
+                              return false;
+                            }
+                            if (code.trim() && candidate.code === code.trim().toUpperCase()) {
+                              return false;
+                            }
+                            if (!relatedSearch.trim()) return true;
+                            const q = relatedSearch.toLowerCase();
+                            return (
+                              candidate.code.toLowerCase().includes(q) ||
+                              candidate.category.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((candidate) => {
+                            const isSelected = relatedProducts.includes(candidate.code);
+                            return (
+                              <label
+                                key={candidate.id}
+                                className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-canvas/70 text-xs ${
+                                  isSelected ? "bg-canvas" : ""
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() =>
+                                    setRelatedProducts((prev) =>
+                                      isSelected
+                                        ? prev.filter((item) => item !== candidate.code)
+                                        : [...prev, candidate.code]
+                                    )
+                                  }
+                                  className="accent-espresso cursor-pointer"
+                                />
+                                <div className="relative w-8 h-8 bg-canvas border border-borderdelicate shrink-0 overflow-hidden">
+                                  <Image
+                                    src={candidate.image}
+                                    alt={candidate.code}
+                                    fill
+                                    className="object-cover"
+                                    unoptimized
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-espresso truncate">
+                                    {candidate.code}
+                                  </div>
+                                  <div className="text-[10px] text-mute truncate">
+                                    {candidate.category} • {candidate.price}
+                                  </div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Sticky Modal Action Buttons */}

@@ -23,6 +23,13 @@ async function getLiveProducts(): Promise<ProductItem[]> {
         categoriesList = [p.category];
       }
 
+      let relatedList: string[] = [];
+      try {
+        relatedList = JSON.parse(p.relatedProducts || "[]");
+      } catch {
+        relatedList = [];
+      }
+
       const resolvedCoverImage = p.image.startsWith("data:")
         ? `/api/products/${encodeURIComponent(p.code)}/image`
         : p.image;
@@ -37,6 +44,7 @@ async function getLiveProducts(): Promise<ProductItem[]> {
         image: resolvedCoverImage,
         description: p.description || "",
         dimensions: p.dimensions || "",
+        relatedProducts: relatedList,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
