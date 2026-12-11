@@ -75,9 +75,24 @@ export default function AdminDashboardPage() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  // Delete State
+  // Delete & Toast State
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  };
 
   const handleCopyProductLink = async (p: ProductData) => {
     const productUrl = `${window.location.origin}/products/${encodeURIComponent(p.code)}`;
@@ -94,6 +109,7 @@ export default function AdminDashboardPage() {
       document.body.removeChild(textarea);
     }
     setCopiedProductId(p.id);
+    showToast("success", "Link copied");
     setTimeout(() => {
       setCopiedProductId((current) => (current === p.id ? null : current));
     }, 2000);
@@ -229,6 +245,7 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (!res.ok) {
         setFeaturedNotice(data.error || "Failed to update featured status.");
+        showToast("error", data.error || "Failed to update featured status.");
         setTimeout(() => setFeaturedNotice(null), 5000);
       } else {
         setProducts((prev) =>
@@ -236,9 +253,16 @@ export default function AdminDashboardPage() {
             item.id === p.id ? { ...item, featured: nextFeatured } : item
           )
         );
+        showToast(
+          "success",
+          nextFeatured
+            ? `Added ${p.code} to Featured Collection`
+            : `Removed ${p.code} from Featured Collection`
+        );
       }
     } catch {
       setFeaturedNotice("Network error while updating featured status.");
+      showToast("error", "Network error while updating featured status.");
     } finally {
       setTogglingFeaturedId(null);
     }
@@ -469,6 +493,16 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     setFormError(null);
 
+    if (!code.trim()) {
+      setFormError("Please enter a product code.");
+      return;
+    }
+
+    if (selectedCategories.length === 0) {
+      setFormError("Please select at least one category.");
+      return;
+    }
+
     const parsedPrice = parseFloat(String(numericPrice));
     if (!String(numericPrice).trim() || isNaN(parsedPrice) || parsedPrice <= 0) {
       setFormError("Please enter a valid price for this specimen.");
@@ -533,6 +567,12 @@ export default function AdminDashboardPage() {
 
       await fetchProducts();
       setIsModalOpen(false);
+      showToast(
+        "success",
+        editingProduct
+          ? `Product ${formattedCode} updated successfully`
+          : `Product ${formattedCode} created successfully`
+      );
     } catch {
       setFormError("Server request failed. Please check connection.");
     } finally {
@@ -541,16 +581,19 @@ export default function AdminDashboardPage() {
   };
 
   const handleDeleteProduct = async (id: string) => {
+    const target = products.find((p) => p.id === id);
     try {
       const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
       if (res.ok) {
         setProducts(products.filter((p) => p.id !== id));
         setDeleteConfirmId(null);
+        showToast("success", `Product ${target?.code || ""} deleted`.trim());
       } else {
-        alert("Failed to delete product. Please retry.");
+        const data = await res.json().catch(() => ({}));
+        showToast("error", data.error || "Failed to delete product. Please retry.");
       }
     } catch {
-      alert("Error contacting database.");
+      showToast("error", "Error contacting database while deleting product.");
     }
   };
 
@@ -608,7 +651,7 @@ export default function AdminDashboardPage() {
     setProducts(reindexed);
 
     try {
-      await fetch("/api/products", {
+      const res = await fetch("/api/products", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -618,8 +661,15 @@ export default function AdminDashboardPage() {
           ],
         }),
       });
+      if (!res.ok) {
+        showToast("error", "Failed to save new product order.");
+        await fetchProducts();
+      } else {
+        showToast("success", "Product order updated");
+      }
     } catch (err) {
       console.error("Failed to save new product order:", err);
+      showToast("error", "Network error while saving product order.");
       await fetchProducts();
     }
   };
@@ -1848,17 +1898,25 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Link Copied Toast */}
-      {copiedProductId && (
+      {/* Status Toast */}
+      {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 bg-espresso text-alabaster px-4 py-2.5 text-xs tracking-wide shadow-lg border border-borderdelicate/40 flex items-center gap-2"
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 text-xs tracking-wide shadow-lg border flex items-center gap-2 ${
+            toast.type === "error"
+              ? "bg-red-900 text-white border-red-700"
+              : "bg-espresso text-alabaster border-borderdelicate/40"
+          }`}
         >
-          <span className="material-symbols-outlined text-[16px] text-emerald-400">
-            check_circle
+          <span
+            className={`material-symbols-outlined text-[16px] ${
+              toast.type === "error" ? "text-red-200" : "text-emerald-400"
+            }`}
+          >
+            {toast.type === "error" ? "error" : "check_circle"}
           </span>
-          <span>Link copied</span>
+          <span>{toast.message}</span>
         </div>
       )}
     </div>

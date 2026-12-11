@@ -165,8 +165,18 @@ export async function PUT(
     revalidateTag("products", { expire: 0 });
 
     return NextResponse.json({ success: true, product: updated });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Failed to update product:", error);
+    const prismaCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    if (prismaCode === "P2002") {
+      return NextResponse.json(
+        { error: "A product with this specimen code already exists" },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to update product" },
       { status: 500 }
