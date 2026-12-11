@@ -15,6 +15,7 @@ interface ProductData {
   image: string;
   images?: string[];
   description?: string;
+  dimensions?: string;
   featured?: boolean;
   sortOrder?: number;
 }
@@ -52,6 +53,7 @@ export default function AdminDashboardPage() {
   const [image, setImage] = useState(""); // Cover Image
   const [images, setImages] = useState<string[]>([]); // Rest of the images (Gallery)
   const [description, setDescription] = useState("");
+  const [dimensions, setDimensions] = useState("");
   const [featured, setFeatured] = useState(false);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
   const [featuredNotice, setFeaturedNotice] = useState<string | null>(null);
@@ -127,6 +129,7 @@ export default function AdminDashboardPage() {
     setImage("");
     setImages([]);
     setDescription("");
+    setDimensions("");
     setFeatured(false);
     setFormError(null);
     setUploadError(null);
@@ -147,6 +150,7 @@ export default function AdminDashboardPage() {
     setImage(p.image);
     setImages(p.images && Array.isArray(p.images) ? p.images : []);
     setDescription(p.description || "");
+    setDimensions(p.dimensions || "");
     setFeatured(Boolean(p.featured));
     setFormError(null);
     setUploadError(null);
@@ -448,6 +452,7 @@ export default function AdminDashboardPage() {
       image: image.trim(),
       images,
       description: description.trim(),
+      dimensions: dimensions.trim(),
       featured,
     };
 
@@ -1546,6 +1551,20 @@ export default function AdminDashboardPage() {
                     No additional images uploaded yet.
                   </div>
                 )}
+              </div>
+
+              {/* Dimensions */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.18em] text-mute mb-1 font-medium">
+                  Dimensions
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., 12 x 12 x 6 inches or 10 inch diameter"
+                  value={dimensions}
+                  onChange={(e) => setDimensions(e.target.value)}
+                  className="w-full bg-surface border border-borderdelicate p-2.5 text-[16px] sm:text-xs text-espresso focus:outline-none focus:border-espresso min-h-[40px]"
+                />
               </div>
 
               {/* Description */}

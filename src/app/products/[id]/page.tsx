@@ -357,10 +357,21 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                 </span>
               </div>
 
-              <p className="text-[14px] sm:text-[15px] text-subdued font-light leading-relaxed mb-8">
+              <p className="text-[14px] sm:text-[15px] text-subdued font-light leading-relaxed mb-6">
                 {product.description ||
                   "Hand-sculpted virgin brass specimen dipped in multi-tank electrolyte silver plating, engineered to illuminate executive suites and royal banquet halls."}
               </p>
+
+              {product.dimensions && product.dimensions.trim().length > 0 && (
+                <div className="w-full mb-8 pb-6 border-b border-borderdelicate/80 flex items-baseline justify-between gap-4">
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-medium shrink-0">
+                    Dimensions
+                  </span>
+                  <span className="text-[13px] sm:text-[14px] text-espresso font-normal text-right">
+                    {product.dimensions}
+                  </span>
+                </div>
+              )}
 
 
               {/* Quantity Controller */}

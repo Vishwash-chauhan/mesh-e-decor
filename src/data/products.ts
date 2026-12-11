@@ -8,6 +8,7 @@ export interface ProductItem {
   image: string;
   images?: string[];
   description?: string;
+  dimensions?: string;
   featured?: boolean;
   sortOrder?: number;
 }

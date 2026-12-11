@@ -86,6 +86,7 @@ export async function PUT(
       image,
       images,
       description,
+      dimensions,
       featured,
     } = body;
 
@@ -152,6 +153,7 @@ export async function PUT(
         ...(image ? { image } : {}),
         ...(images !== undefined ? { images: JSON.stringify(Array.isArray(images) ? images : []) } : {}),
         description: description ?? existing.description,
+        dimensions: dimensions !== undefined ? String(dimensions).trim() : existing.dimensions,
         ...(featured !== undefined ? { featured: Boolean(featured) } : {}),
       },
     });

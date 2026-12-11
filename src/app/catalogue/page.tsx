@@ -36,6 +36,7 @@ async function getLiveProducts(): Promise<ProductItem[]> {
         categories: categoriesList,
         image: resolvedCoverImage,
         description: p.description || "",
+        dimensions: p.dimensions || "",
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };

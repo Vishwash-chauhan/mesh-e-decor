@@ -36,6 +36,7 @@ async function ensureSeeded() {
         image: p.image,
         images: JSON.stringify(p.images || []),
         description: p.description || "",
+        dimensions: p.dimensions || "",
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : idx,
       })),
@@ -97,6 +98,7 @@ export async function GET(req: Request) {
         image: resolvedCoverImage,
         ...(isAdmin ? { images: imagesList } : {}),
         description: p.description || "",
+        dimensions: p.dimensions || "",
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
@@ -128,6 +130,7 @@ export async function POST(req: Request) {
       image,
       images,
       description,
+      dimensions,
       featured,
     } = body;
 
@@ -187,6 +190,7 @@ export async function POST(req: Request) {
         image: image || "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80",
         images: JSON.stringify(imagesArray),
         description: description || "",
+        dimensions: dimensions ? String(dimensions).trim() : "",
         featured: isFeatured,
         sortOrder: nextSortOrder,
       },
