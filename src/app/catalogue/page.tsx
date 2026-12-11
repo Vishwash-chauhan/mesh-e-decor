@@ -1,14 +1,24 @@
 import React, { Suspense } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS, ProductItem } from "@/data/products";
 import CatalogueClient from "./CatalogueClient";
 
-export const dynamic = "force-dynamic";
-
-async function getLiveProducts(): Promise<ProductItem[]> {
+async function fetchLiveCatalogueProducts(): Promise<ProductItem[]> {
   try {
     const dbProducts = await prisma.product.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        code: true,
+        price: true,
+        numericPrice: true,
+        category: true,
+        categories: true,
+        image: true,
+        featured: true,
+        sortOrder: true,
+      },
     });
 
     if (!dbProducts || dbProducts.length === 0) {
@@ -23,13 +33,6 @@ async function getLiveProducts(): Promise<ProductItem[]> {
         categoriesList = [p.category];
       }
 
-      let relatedList: string[] = [];
-      try {
-        relatedList = JSON.parse(p.relatedProducts || "[]");
-      } catch {
-        relatedList = [];
-      }
-
       const resolvedCoverImage = p.image.startsWith("data:")
         ? `/api/products/${encodeURIComponent(p.code)}/image`
         : p.image;
@@ -42,9 +45,6 @@ async function getLiveProducts(): Promise<ProductItem[]> {
         category: p.category,
         categories: categoriesList,
         image: resolvedCoverImage,
-        description: p.description || "",
-        dimensions: p.dimensions || "",
-        relatedProducts: relatedList,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
@@ -53,6 +53,12 @@ async function getLiveProducts(): Promise<ProductItem[]> {
     return PRODUCTS;
   }
 }
+
+const getLiveProducts = unstable_cache(
+  fetchLiveCatalogueProducts,
+  ["catalogue-products-v1"],
+  { tags: ["products"], revalidate: 300 }
+);
 
 export default async function CataloguePage() {
   const initialProducts = await getLiveProducts();

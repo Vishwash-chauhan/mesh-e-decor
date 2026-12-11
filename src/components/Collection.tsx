@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ProductItem, PRODUCTS, CATEGORIES, matchesCategory } from "@/data/products";
 import ProductCard from "./ProductCard";
@@ -34,6 +34,8 @@ export default function Collection({
       : "Featured Collection";
   const [selectedCategory, setSelectedCategory] = useState(resolvedInitialCategory);
   const [allProducts, setAllProducts] = useState<ProductItem[]>(PRODUCTS);
+  const sectionRef = useRef<HTMLElement>(null);
+  const hasFetchedRef = useRef(false);
 
   useEffect(() => {
     if (initialCategory && HOME_CATEGORIES.includes(initialCategory)) {
@@ -43,32 +45,56 @@ export default function Collection({
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/products")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: ProductItem[] | null) => {
-        if (cancelled || !data || !Array.isArray(data) || data.length === 0) {
-          return;
-        }
-        setAllProducts((prev) => {
-          if (
-            prev.length === data.length &&
-            prev.every(
-              (p, i) =>
-                p.id === data[i]?.id &&
-                p.price === data[i]?.price &&
-                p.featured === data[i]?.featured &&
-                p.image === data[i]?.image
-            )
-          ) {
-            return prev;
+    const loadProducts = () => {
+      if (hasFetchedRef.current) return;
+      hasFetchedRef.current = true;
+      fetch("/api/products")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: ProductItem[] | null) => {
+          if (cancelled || !data || !Array.isArray(data) || data.length === 0) {
+            return;
           }
-          return data;
-        });
-      })
-      .catch(() => {});
+          setAllProducts((prev) => {
+            if (
+              prev.length === data.length &&
+              prev.every(
+                (p, i) =>
+                  p.id === data[i]?.id &&
+                  p.price === data[i]?.price &&
+                  p.featured === data[i]?.featured &&
+                  p.image === data[i]?.image
+              )
+            ) {
+              return prev;
+            }
+            return data;
+          });
+        })
+        .catch(() => {});
+    };
+
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      loadProducts();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadProducts();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "350px" }
+    );
+    observer.observe(el);
 
     return () => {
       cancelled = true;
+      observer.disconnect();
     };
   }, []);
 
@@ -86,6 +112,7 @@ export default function Collection({
 
   return (
     <section
+      ref={sectionRef}
       className="w-full bg-surface py-8 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80 scroll-mt-16 sm:scroll-mt-20"
       id="collection"
     >

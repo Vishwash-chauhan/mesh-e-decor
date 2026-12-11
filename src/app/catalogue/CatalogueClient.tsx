@@ -48,8 +48,11 @@ export default function CatalogueClient({
   const [sortBy, setSortBy] = useState<
     "featured" | "low-to-high" | "high-to-low" | "code"
   >("featured");
+  const PAGE_SIZE = 12;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const categoryStripRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -90,6 +93,27 @@ export default function CatalogueClient({
       setSelectedCategory(resolveInitialCategory(categoryParam));
     }
   }, [categoryParam]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [selectedCategory, searchQuery, sortBy]);
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => prev + PAGE_SIZE);
+        }
+      },
+      { rootMargin: "400px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [selectedCategory, searchQuery, sortBy, visibleCount]);
 
   const handleOpenConcierge = () => {
     setSelectedProduct(null);
@@ -344,16 +368,39 @@ export default function CatalogueClient({
 
             {/* Products Grid */}
             {filteredAndSortedProducts.length > 0 ? (
-              <div
-                key={`${selectedCategory}-${sortBy}`}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 animate-luxury-fade-in"
-              >
-                {filteredAndSortedProducts.map((product, index) => (
-                  <Reveal key={product.id} delayMs={(index % 4) * 90}>
-                    <ProductCard product={product} />
-                  </Reveal>
-                ))}
-              </div>
+              <>
+                <div
+                  key={`${selectedCategory}-${sortBy}`}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 animate-luxury-fade-in"
+                >
+                  {filteredAndSortedProducts
+                    .slice(0, visibleCount)
+                    .map((product, index) => (
+                      <Reveal key={product.id} delayMs={(index % 4) * 60}>
+                        <ProductCard product={product} />
+                      </Reveal>
+                    ))}
+                </div>
+
+                {visibleCount < filteredAndSortedProducts.length && (
+                  <div
+                    ref={loadMoreRef}
+                    className="mt-10 flex flex-col items-center justify-center gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisibleCount((prev) =>
+                          Math.min(prev + PAGE_SIZE, filteredAndSortedProducts.length)
+                        )
+                      }
+                      className="px-7 py-3 border border-borderdelicate bg-surface hover:border-espresso text-espresso text-[10px] uppercase tracking-[0.22em] font-medium transition-colors cursor-pointer"
+                    >
+                      Load More Products ({filteredAndSortedProducts.length - visibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="py-20 text-center flex flex-col items-center">
                 <span className="serif-display text-2xl text-subdued mb-2 italic">

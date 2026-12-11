@@ -1,17 +1,21 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import InquiryModal from "@/components/InquiryModal";
 import ProductCard from "@/components/ProductCard";
 import Collection from "@/components/Collection";
 import Reveal from "@/components/Reveal";
 import { PRODUCTS, ProductItem, getParentCategory } from "@/data/products";
 import { useCart } from "@/context/CartContext";
 import type { ProductDetailData } from "@/lib/relatedProducts";
+
+const InquiryModal = dynamic(() => import("@/components/InquiryModal"), {
+  ssr: false,
+});
 
 interface ProductDetailClientProps {
   initialProduct: ProductDetailData;
@@ -209,6 +213,8 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                       className="object-cover object-center transition-all duration-300"
                       unoptimized={currentImage.startsWith("data:")}
                       priority
+                      loading="eager"
+                      fetchPriority="high"
                     />
                     {/* Floating Product Badge */}
                     <div className="absolute top-4 left-4 bg-alabaster/95 backdrop-blur-md px-3 py-1.5 border border-borderdelicate/60 text-[9px] uppercase tracking-[0.22em] text-golddeep font-medium shadow-xs z-10">
