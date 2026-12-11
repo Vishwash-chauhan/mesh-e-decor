@@ -7,17 +7,13 @@ export interface ProductDetailData extends ProductItem {
   relatedItems?: ProductItem[];
 }
 
-export function parseRelatedCodes(raw: string | null | undefined): string[] {
+export function parseRelatedRefs(raw: string | null | undefined): string[] {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return Array.from(
-      new Set(
-        parsed
-          .map((item) => String(item).trim().toUpperCase())
-          .filter(Boolean)
-      )
+      new Set(parsed.map((item) => String(item).trim()).filter(Boolean))
     );
   } catch {
     return [];
@@ -25,66 +21,71 @@ export function parseRelatedCodes(raw: string | null | undefined): string[] {
 }
 
 /**
- * Keeps relatedProducts symmetrical across products:
- * if A lists B as a variant/related product, B also lists A.
+ * Keeps relatedProducts symmetrical across products using immutable product IDs
+ * (with backward compatibility for any legacy code references).
  */
 export async function syncBidirectionalRelatedProducts({
+  currentId,
   currentCode,
-  previousCodes,
-  nextCodes,
-  previousSelfCode,
+  previousRefs,
+  nextRefs,
 }: {
+  currentId: string;
   currentCode: string;
-  previousCodes: string[];
-  nextCodes: string[];
-  previousSelfCode?: string;
+  previousRefs: string[];
+  nextRefs: string[];
 }) {
   const selfCode = currentCode.trim().toUpperCase();
-  const oldSelfCode = previousSelfCode ? previousSelfCode.trim().toUpperCase() : selfCode;
-
-  const prevSet = new Set(previousCodes.map((c) => c.trim().toUpperCase()).filter(Boolean));
-  const nextSet = new Set(nextCodes.map((c) => c.trim().toUpperCase()).filter(Boolean));
-
-  const addedCodes = Array.from(nextSet).filter((c) => !prevSet.has(c) && c !== selfCode);
-  const removedCodes = Array.from(prevSet).filter((c) => !nextSet.has(c) && c !== selfCode);
-  const retainedCodes =
-    oldSelfCode !== selfCode
-      ? Array.from(nextSet).filter((c) => prevSet.has(c) && c !== selfCode)
-      : [];
-
-  const affectedCodes = Array.from(
-    new Set([...addedCodes, ...removedCodes, ...retainedCodes])
+  const allRefs = Array.from(new Set([...previousRefs, ...nextRefs])).filter(
+    (ref) => ref !== currentId && ref.toUpperCase() !== selfCode
   );
 
-  if (affectedCodes.length === 0) return;
+  if (allRefs.length === 0) return;
 
+  const upperRefs = Array.from(new Set(allRefs.map((r) => r.toUpperCase())));
   const targets = await prisma.product.findMany({
-    where: { code: { in: affectedCodes } },
+    where: {
+      OR: [{ id: { in: allRefs } }, { code: { in: upperRefs } }],
+    },
     select: { id: true, code: true, relatedProducts: true },
   });
 
+  const nextRefSet = new Set(nextRefs);
+  const nextRefUpperSet = new Set(nextRefs.map((r) => r.toUpperCase()));
+
+  const nextTargetIds = targets
+    .filter(
+      (t) =>
+        t.id !== currentId &&
+        (nextRefSet.has(t.id) || nextRefUpperSet.has(t.code.toUpperCase()))
+    )
+    .map((t) => t.id);
+
+  const nextTargetIdSet = new Set(nextTargetIds);
+
   await Promise.all(
     targets.map(async (target) => {
-      const targetUpper = target.code.toUpperCase();
-      const targetCodes = parseRelatedCodes(target.relatedProducts);
-      let updatedCodes = targetCodes.filter((c) => c !== oldSelfCode && c !== selfCode);
+      if (target.id === currentId) return;
 
-      if (nextSet.has(targetUpper)) {
-        const groupSiblings = Array.from(nextSet).filter(
-          (c) => c !== targetUpper && c !== selfCode
-        );
-        updatedCodes = Array.from(
-          new Set([...updatedCodes, selfCode, ...groupSiblings])
+      const existingRefs = parseRelatedRefs(target.relatedProducts);
+      let updatedRefs = existingRefs.filter(
+        (ref) => ref !== currentId && ref.toUpperCase() !== selfCode
+      );
+
+      if (nextTargetIdSet.has(target.id)) {
+        const groupSiblings = nextTargetIds.filter((id) => id !== target.id);
+        updatedRefs = Array.from(
+          new Set([...updatedRefs, currentId, ...groupSiblings])
         );
       }
 
       if (
-        updatedCodes.length !== targetCodes.length ||
-        updatedCodes.some((c, idx) => c !== targetCodes[idx])
+        updatedRefs.length !== existingRefs.length ||
+        updatedRefs.some((ref, idx) => ref !== existingRefs[idx])
       ) {
         await prisma.product.update({
           where: { id: target.id },
-          data: { relatedProducts: JSON.stringify(updatedCodes) },
+          data: { relatedProducts: JSON.stringify(updatedRefs) },
         });
       }
     })
@@ -93,7 +94,7 @@ export async function syncBidirectionalRelatedProducts({
 
 /**
  * Fetches a single product by id or code with bidirectional + sibling variants resolved.
- * Falls back to static PRODUCTS if the database is unreachable.
+ * Supports both immutable product IDs and legacy product codes.
  */
 export async function getProductDetailById(
   rawId: string
@@ -130,13 +131,18 @@ export async function getProductDetailById(
       imagesList = [];
     }
 
-    const relatedCodes = parseRelatedCodes(product.relatedProducts);
+    const relatedRefs = parseRelatedRefs(product.relatedProducts);
+    const upperRefs = Array.from(new Set(relatedRefs.map((r) => r.toUpperCase())));
+    const selfId = product.id;
     const selfCode = product.code.toUpperCase();
 
     const matched = await prisma.product.findMany({
       where: {
         OR: [
-          ...(relatedCodes.length > 0 ? [{ code: { in: relatedCodes } }] : []),
+          ...(relatedRefs.length > 0
+            ? [{ id: { in: relatedRefs } }, { code: { in: upperRefs } }]
+            : []),
+          { relatedProducts: { contains: `"${selfId}"` } },
           { relatedProducts: { contains: `"${selfCode}"` } },
         ],
       },
@@ -152,32 +158,52 @@ export async function getProductDetailById(
       },
     });
 
+    const relatedRefSet = new Set(relatedRefs);
+    const relatedUpperSet = new Set(upperRefs);
+
     const exactReverseMatches = matched.filter((item) => {
-      if (item.code.toUpperCase() === selfCode) return false;
-      if (relatedCodes.includes(item.code.toUpperCase())) return true;
-      return parseRelatedCodes(item.relatedProducts).includes(selfCode);
+      if (item.id === selfId) return false;
+      if (
+        relatedRefSet.has(item.id) ||
+        relatedUpperSet.has(item.code.toUpperCase())
+      ) {
+        return true;
+      }
+      return parseRelatedRefs(item.relatedProducts).some(
+        (ref) => ref === selfId || ref.toUpperCase() === selfCode
+      );
     });
 
-    const siblingCodes = exactReverseMatches.flatMap((item) =>
-      parseRelatedCodes(item.relatedProducts)
+    const siblingRefs = exactReverseMatches.flatMap((item) =>
+      parseRelatedRefs(item.relatedProducts)
     );
 
-    const orderedCodes = Array.from(
+    const allOrderedRefs = Array.from(
       new Set([
-        ...relatedCodes,
-        ...exactReverseMatches.map((item) => item.code.toUpperCase()),
-        ...siblingCodes,
+        ...relatedRefs,
+        ...exactReverseMatches.map((item) => item.id),
+        ...siblingRefs,
       ])
-    ).filter((c) => c !== selfCode);
+    ).filter((ref) => ref !== selfId && ref.toUpperCase() !== selfCode);
 
-    const missingSiblingCodes = orderedCodes.filter(
-      (c) => !exactReverseMatches.some((item) => item.code.toUpperCase() === c)
+    const knownById = new Map(exactReverseMatches.map((item) => [item.id, item]));
+    const knownByCode = new Map(
+      exactReverseMatches.map((item) => [item.code.toUpperCase(), item])
+    );
+
+    const missingRefs = allOrderedRefs.filter(
+      (ref) => !knownById.has(ref) && !knownByCode.has(ref.toUpperCase())
     );
 
     const extraSiblings =
-      missingSiblingCodes.length > 0
+      missingRefs.length > 0
         ? await prisma.product.findMany({
-            where: { code: { in: missingSiblingCodes } },
+            where: {
+              OR: [
+                { id: { in: missingRefs } },
+                { code: { in: missingRefs.map((r) => r.toUpperCase()) } },
+              ],
+            },
             select: {
               id: true,
               code: true,
@@ -191,27 +217,30 @@ export async function getProductDetailById(
           })
         : [];
 
+    const allMatched = [...exactReverseMatches, ...extraSiblings];
+    const byId = new Map(allMatched.map((item) => [item.id, item]));
     const byCode = new Map(
-      [...exactReverseMatches, ...extraSiblings].map((item) => [
-        item.code.toUpperCase(),
-        item,
-      ])
+      allMatched.map((item) => [item.code.toUpperCase(), item])
     );
 
-    const relatedItems: ProductItem[] = orderedCodes
-      .map((c) => byCode.get(c))
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
-      .map((item) => ({
-        id: item.id,
-        code: item.code,
-        price: item.price,
-        numericPrice: item.numericPrice,
-        category: item.category,
-        image: item.image.startsWith("data:")
-          ? `/api/products/${encodeURIComponent(item.code)}/image`
-          : item.image,
-        dimensions: item.dimensions || "",
-      }));
+    const seenIds = new Set<string>();
+    const relatedItems: ProductItem[] = [];
+    for (const ref of allOrderedRefs) {
+      const found = byId.get(ref) || byCode.get(ref.toUpperCase());
+      if (!found || found.id === selfId || seenIds.has(found.id)) continue;
+      seenIds.add(found.id);
+      relatedItems.push({
+        id: found.id,
+        code: found.code,
+        price: found.price,
+        numericPrice: found.numericPrice,
+        category: found.category,
+        image: found.image.startsWith("data:")
+          ? `/api/products/${encodeURIComponent(found.code)}/image`
+          : found.image,
+        dimensions: found.dimensions || "",
+      });
+    }
 
     return {
       id: product.id,
@@ -226,7 +255,7 @@ export async function getProductDetailById(
       images: imagesList,
       description: product.description || "",
       dimensions: product.dimensions || "",
-      relatedProducts: orderedCodes,
+      relatedProducts: relatedItems.map((item) => item.id),
       relatedItems,
       featured: Boolean(product.featured),
       sortOrder: product.sortOrder,
@@ -243,7 +272,7 @@ export async function getProductDetailById(
 
 const getUnstableCachedProductDetail = unstable_cache(
   async (rawId: string) => getProductDetailById(rawId),
-  ["product-detail-v1"],
+  ["product-detail-v2"],
   { tags: ["products"], revalidate: 300 }
 );
 

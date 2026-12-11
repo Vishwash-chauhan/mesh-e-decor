@@ -179,7 +179,21 @@ export default function AdminDashboardPage() {
     setImages(p.images && Array.isArray(p.images) ? p.images : []);
     setDescription(p.description || "");
     setDimensions(p.dimensions || "");
-    setRelatedProducts(Array.isArray(p.relatedProducts) ? p.relatedProducts : []);
+    const normalizedRelatedIds = Array.isArray(p.relatedProducts)
+      ? Array.from(
+          new Set(
+            p.relatedProducts
+              .map((ref) => {
+                const match = products.find(
+                  (item) => item.id === ref || item.code.toUpperCase() === ref.toUpperCase()
+                );
+                return match ? match.id : ref;
+              })
+              .filter((id) => id && id !== p.id)
+          )
+        )
+      : [];
+    setRelatedProducts(normalizedRelatedIds);
     setRelatedDropdownOpen(false);
     setRelatedSearch("");
     setFeatured(Boolean(p.featured));
@@ -1688,14 +1702,16 @@ export default function AdminDashboardPage() {
 
                 {relatedProducts.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-2">
-                    {relatedProducts.map((relCode) => {
-                      const matched = products.find((item) => item.code === relCode);
+                    {relatedProducts.map((relId) => {
+                      const matched = products.find(
+                        (item) => item.id === relId || item.code === relId
+                      );
                       return (
                         <span
-                          key={relCode}
+                          key={relId}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-canvas border border-borderdelicate text-[11px] text-espresso"
                         >
-                          <span className="font-medium">{relCode}</span>
+                          <span className="font-medium">{matched?.code || relId}</span>
                           {matched?.price && (
                             <span className="text-mute text-[10px]">{matched.price}</span>
                           )}
@@ -1703,11 +1719,11 @@ export default function AdminDashboardPage() {
                             type="button"
                             onClick={() =>
                               setRelatedProducts((prev) =>
-                                prev.filter((item) => item !== relCode)
+                                prev.filter((item) => item !== relId)
                               )
                             }
                             className="text-mute hover:text-red-700 ml-0.5 cursor-pointer font-bold"
-                            aria-label={`Remove ${relCode}`}
+                            aria-label={`Remove ${matched?.code || relId}`}
                           >
                             ×
                           </button>
@@ -1748,10 +1764,7 @@ export default function AdminDashboardPage() {
                       <div className="divide-y divide-borderdelicate/50">
                         {products
                           .filter((candidate) => {
-                            if (editingProduct && candidate.code === editingProduct.code) {
-                              return false;
-                            }
-                            if (code.trim() && candidate.code === code.trim().toUpperCase()) {
+                            if (editingProduct && candidate.id === editingProduct.id) {
                               return false;
                             }
                             if (!relatedSearch.trim()) return true;
@@ -1762,7 +1775,7 @@ export default function AdminDashboardPage() {
                             );
                           })
                           .map((candidate) => {
-                            const isSelected = relatedProducts.includes(candidate.code);
+                            const isSelected = relatedProducts.includes(candidate.id);
                             return (
                               <label
                                 key={candidate.id}
@@ -1776,8 +1789,8 @@ export default function AdminDashboardPage() {
                                   onChange={() =>
                                     setRelatedProducts((prev) =>
                                       isSelected
-                                        ? prev.filter((item) => item !== candidate.code)
-                                        : [...prev, candidate.code]
+                                        ? prev.filter((item) => item !== candidate.id)
+                                        : [...prev, candidate.id]
                                     )
                                   }
                                   className="accent-espresso cursor-pointer"

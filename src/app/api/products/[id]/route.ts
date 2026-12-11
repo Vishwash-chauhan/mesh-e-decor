@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import {
   getProductDetailById,
-  parseRelatedCodes,
+  parseRelatedRefs,
   syncBidirectionalRelatedProducts,
 } from "@/lib/relatedProducts";
 
@@ -127,19 +127,25 @@ export async function PUT(
         ? JSON.stringify([category])
         : existing.categories;
 
-    const previousRelatedCodes = parseRelatedCodes(existing.relatedProducts);
-    const nextRelatedCodes =
+    const previousRelatedRefs = parseRelatedRefs(existing.relatedProducts);
+    const currentSelfUpper = (newCode || existing.code).toUpperCase();
+    const nextRelatedRefs =
       relatedProducts !== undefined
         ? Array.isArray(relatedProducts)
           ? Array.from(
               new Set(
                 relatedProducts
-                  .map((c) => String(c).trim().toUpperCase())
-                  .filter((c) => c && c !== (newCode || existing.code))
+                  .map((ref) => String(ref).trim())
+                  .filter(
+                    (ref) =>
+                      ref &&
+                      ref !== existing.id &&
+                      ref.toUpperCase() !== currentSelfUpper
+                  )
               )
             )
           : []
-        : previousRelatedCodes;
+        : previousRelatedRefs;
 
     const updated = await prisma.product.update({
       where: { id: existing.id },
@@ -154,18 +160,18 @@ export async function PUT(
         description: description ?? existing.description,
         dimensions: dimensions !== undefined ? String(dimensions).trim() : existing.dimensions,
         ...(relatedProducts !== undefined
-          ? { relatedProducts: JSON.stringify(nextRelatedCodes) }
+          ? { relatedProducts: JSON.stringify(nextRelatedRefs) }
           : {}),
         ...(featured !== undefined ? { featured: Boolean(featured) } : {}),
       },
     });
 
-    if (relatedProducts !== undefined || (newCode && newCode !== existing.code)) {
+    if (relatedProducts !== undefined) {
       await syncBidirectionalRelatedProducts({
+        currentId: existing.id,
         currentCode: newCode || existing.code,
-        previousCodes: previousRelatedCodes,
-        nextCodes: nextRelatedCodes,
-        previousSelfCode: existing.code,
+        previousRefs: previousRelatedRefs,
+        nextRefs: nextRelatedRefs,
       });
     }
 

@@ -222,7 +222,11 @@ export async function POST(req: Request) {
 
     const imagesArray = Array.isArray(images) ? images : [];
     const relatedProductsArray = Array.isArray(relatedProducts)
-      ? relatedProducts.map((c) => String(c).trim().toUpperCase()).filter(Boolean)
+      ? Array.from(
+          new Set(
+            relatedProducts.map((c) => String(c).trim()).filter(Boolean)
+          )
+        )
       : [];
 
     const minOrderAgg = await prisma.product.aggregate({
@@ -249,9 +253,10 @@ export async function POST(req: Request) {
 
     if (relatedProductsArray.length > 0) {
       await syncBidirectionalRelatedProducts({
-        currentCode: productCode,
-        previousCodes: [],
-        nextCodes: relatedProductsArray,
+        currentId: created.id,
+        currentCode: created.code,
+        previousRefs: [],
+        nextRefs: relatedProductsArray,
       });
     }
 
