@@ -61,11 +61,14 @@ export async function GET(
   // 2. Handle local public folder paths (e.g. /catalog/JG-002.png)
   if (imageUrl.startsWith("/")) {
     try {
-      const filePath = path.join(
-        process.cwd(),
-        "public",
-        decodeURIComponent(imageUrl)
+      const publicDir = path.resolve(process.cwd(), "public");
+      const filePath = path.resolve(
+        publicDir,
+        decodeURIComponent(imageUrl).replace(/^\/+/, "")
       );
+      if (!filePath.startsWith(publicDir + path.sep)) {
+        return NextResponse.redirect(new URL("/logo.jpg", req.url));
+      }
       const fileBuffer = await readFile(filePath);
       const ext = path.extname(filePath).toLowerCase();
       const mimeType =

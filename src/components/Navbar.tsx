@@ -10,21 +10,22 @@ interface NavbarProps {
   onOpenConcierge?: () => void;
 }
 
-export default function Navbar({ onOpenConcierge }: NavbarProps) {
+export default function Navbar({}: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const { totalItems } = useCart();
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMobileMenuOpen(false);
+  }
 
   const isHomePage = pathname === "/";
   const isCataloguePage = pathname === "/catalogue";
   const isCartPage = pathname === "/cart";
-
-  // Automatically close mobile menu when navigating to another page
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
 
   // Lock body scroll when mobile menu is open to prevent accidental background scrolling
   useEffect(() => {

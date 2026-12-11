@@ -1,28 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
-import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 import {
   getProductDetailById,
   parseRelatedRefs,
   syncBidirectionalRelatedProducts,
 } from "@/lib/relatedProducts";
 
-const COOKIE_NAME = "admin_auth_token";
-const SESSION_VALUE = "authenticated_atelier_curator_session_token";
 const MAX_FEATURED = 6;
-
-async function isAuthenticated(req: Request): Promise<boolean> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME);
-  if (token && token.value === SESSION_VALUE) return true;
-
-  const authHeader = req.headers.get("authorization");
-  const expectedPasscode = process.env.ADMIN_PASSCODE || "meshedecor2026";
-  if (authHeader && authHeader === `Bearer ${expectedPasscode}`) return true;
-
-  return false;
-}
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +27,9 @@ export async function GET(
 
     return NextResponse.json(product);
   } catch (error) {
+    console.error("Failed to find product:", error);
     return NextResponse.json(
-      { error: "Failed to find product", details: String(error) },
+      { error: "Failed to find product" },
       { status: 500 }
     );
   }
@@ -52,7 +39,7 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authed = await isAuthenticated(req);
+  const authed = await isAdminAuthenticated(req);
   if (!authed) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
   }
@@ -179,8 +166,9 @@ export async function PUT(
 
     return NextResponse.json({ success: true, product: updated });
   } catch (error) {
+    console.error("Failed to update product:", error);
     return NextResponse.json(
-      { error: "Failed to update product", details: String(error) },
+      { error: "Failed to update product" },
       { status: 500 }
     );
   }
@@ -190,7 +178,7 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authed = await isAuthenticated(req);
+  const authed = await isAdminAuthenticated(req);
   if (!authed) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
   }
@@ -216,8 +204,9 @@ export async function DELETE(
 
     return NextResponse.json({ success: true, message: "Product deleted" });
   } catch (error) {
+    console.error("Failed to delete product:", error);
     return NextResponse.json(
-      { error: "Failed to delete product", details: String(error) },
+      { error: "Failed to delete product" },
       { status: 500 }
     );
   }

@@ -88,9 +88,11 @@ export default function ProductDetailClient({
         return;
       }
       if (e.key === "ArrowLeft") {
-        handlePrevImage();
+        const newIndex = (activeIndex - 1 + allImages.length) % allImages.length;
+        setSelectedGalleryImage(allImages[newIndex]);
       } else if (e.key === "ArrowRight") {
-        handleNextImage();
+        const newIndex = (activeIndex + 1) % allImages.length;
+        setSelectedGalleryImage(allImages[newIndex]);
       }
     };
     window.addEventListener("keydown", handleKeyDown);

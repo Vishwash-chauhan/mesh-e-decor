@@ -8,7 +8,7 @@ interface HeroProps {
   onOpenConcierge?: () => void;
 }
 
-export default function Hero({ onOpenConcierge }: HeroProps) {
+export default function Hero({}: HeroProps) {
   return (
     <section className="relative w-full min-h-screen min-h-svh bg-[#110E0C] text-alabaster overflow-hidden flex flex-col justify-between border-b border-borderdelicate/30">
       {/* ========================================================= */}

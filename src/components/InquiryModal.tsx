@@ -16,16 +16,18 @@ export default function InquiryModal({
   product,
 }: InquiryModalProps) {
   const [quantity, setQuantity] = useState<number>(1);
+  const [prevProductId, setPrevProductId] = useState<string | undefined>(product?.id);
   const [name, setName] = useState("");
   const [organization, setOrganization] = useState("");
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
+  if (product?.id !== prevProductId) {
+    setPrevProductId(product?.id);
     if (product) {
       setQuantity(1);
     }
-  }, [product]);
+  }
 
   useEffect(() => {
     if (!isOpen) return;

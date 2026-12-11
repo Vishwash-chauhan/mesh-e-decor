@@ -26,15 +26,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Load cart from localStorage on mount
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem("meshedecor_cart");
-      if (savedCart) {
-        setCart(JSON.parse(savedCart));
+    const rafId = requestAnimationFrame(() => {
+      try {
+        const savedCart = localStorage.getItem("meshedecor_cart");
+        if (savedCart) {
+          setCart(JSON.parse(savedCart));
+        }
+      } catch (e) {
+        console.error("Failed to load cart from localStorage", e);
       }
-    } catch (e) {
-      console.error("Failed to load cart from localStorage", e);
-    }
-    setIsLoaded(true);
+      setIsLoaded(true);
+    });
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
   // Save cart to localStorage on changes

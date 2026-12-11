@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 
 export async function POST(req: Request) {
   try {
+    const authed = await isAdminAuthenticated(req);
+    if (!authed) {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
+    }
+
     const formData = await req.formData();
     const files = formData.getAll("files") as File[];
     const singleFile = formData.get("file") as File | null;
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
-      { error: "Image upload failed on server", details: String(error) },
+      { error: "Image upload failed on server" },
       { status: 500 }
     );
   }

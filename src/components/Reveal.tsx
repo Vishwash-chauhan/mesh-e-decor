@@ -20,21 +20,16 @@ export default function Reveal({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) {
-      setVisible(true);
-      return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      const rafId = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(rafId);
     }
 
     // Immediately show if already within or near viewport on mount
     const rect = el.getBoundingClientRect();
     if (rect.top <= window.innerHeight + 100) {
-      setVisible(true);
-      return;
-    }
-
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
+      const rafId = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(rafId);
     }
 
     const observer = new IntersectionObserver(

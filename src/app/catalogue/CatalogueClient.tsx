@@ -44,12 +44,21 @@ export default function CatalogueClient({
   const [selectedCategory, setSelectedCategory] = useState(() =>
     resolveInitialCategory(categoryParam)
   );
+  const [prevCategoryParam, setPrevCategoryParam] = useState(categoryParam);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<
     "featured" | "low-to-high" | "high-to-low" | "code"
   >("featured");
   const PAGE_SIZE = 12;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  if (categoryParam !== prevCategoryParam) {
+    setPrevCategoryParam(categoryParam);
+    if (categoryParam) {
+      setSelectedCategory(resolveInitialCategory(categoryParam));
+      setVisibleCount(PAGE_SIZE);
+    }
+  }
 
   const categoryStripRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -70,6 +79,7 @@ export default function CatalogueClient({
 
   const handleCategorySelect = (cat: string) => {
     setSelectedCategory(cat);
+    setVisibleCount(PAGE_SIZE);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (cat === "All Collections") {
@@ -87,16 +97,6 @@ export default function CatalogueClient({
       categoryStripRef.current.scrollBy({ left: offset, behavior: "smooth" });
     }
   };
-
-  useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategory(resolveInitialCategory(categoryParam));
-    }
-  }, [categoryParam]);
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [selectedCategory, searchQuery, sortBy]);
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
@@ -192,12 +192,18 @@ export default function CatalogueClient({
                   type="text"
                   placeholder="Search by product code (e.g. JGM-0076) or category..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
                   className="w-full bg-surface border border-borderdelicate pl-10 pr-4 py-3 min-h-[44px] text-xs text-espresso placeholder:text-mute focus:outline-none focus:border-espresso transition-colors"
                 />
                 {searchQuery && (
                   <button
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => {
+                      setSearchQuery("");
+                      setVisibleCount(PAGE_SIZE);
+                    }}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-espresso text-xs"
                   >
                     Clear
@@ -236,15 +242,16 @@ export default function CatalogueClient({
                   </span>
                   <select
                     value={sortBy}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setSortBy(
                         e.target.value as
                           | "featured"
                           | "low-to-high"
                           | "high-to-low"
                           | "code"
-                      )
-                    }
+                      );
+                      setVisibleCount(PAGE_SIZE);
+                    }}
                     className="w-full sm:w-auto bg-surface border border-borderdelicate px-4 py-3 min-h-[44px] text-xs uppercase tracking-[0.15em] text-espresso focus:outline-none focus:border-espresso cursor-pointer"
                     aria-label="Sort Products"
                   >

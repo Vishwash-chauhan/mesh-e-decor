@@ -1,26 +1,11 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
-import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS } from "@/data/products";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 import { syncBidirectionalRelatedProducts } from "@/lib/relatedProducts";
 
-const COOKIE_NAME = "admin_auth_token";
-const SESSION_VALUE = "authenticated_atelier_curator_session_token";
 const MAX_FEATURED = 6;
-
-async function isAuthenticated(req: Request): Promise<boolean> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME);
-  if (token && token.value === SESSION_VALUE) return true;
-
-  // Alternatively accept header authorization: "Bearer <passcode>"
-  const authHeader = req.headers.get("authorization");
-  const expectedPasscode = process.env.ADMIN_PASSCODE || "meshedecor2026";
-  if (authHeader && authHeader === `Bearer ${expectedPasscode}`) return true;
-
-  return false;
-}
 
 export const dynamic = "force-dynamic";
 
@@ -159,7 +144,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const authed = await isAuthenticated(req);
+    const authed = await isAdminAuthenticated(req);
     if (!authed) {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
@@ -263,16 +248,20 @@ export async function POST(req: Request) {
     revalidateTag("products", { expire: 0 });
 
     return NextResponse.json({ success: true, product: created }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error creating product:", error);
-    if (error.code === "P2002") {
+    const prismaCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    if (prismaCode === "P2002") {
       return NextResponse.json(
         { error: "A product with this specimen code already exists" },
         { status: 409 }
       );
     }
     return NextResponse.json(
-      { error: "Failed to create product", details: String(error) },
+      { error: "Failed to create product" },
       { status: 500 }
     );
   }
@@ -280,7 +269,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const authed = await isAuthenticated(req);
+    const authed = await isAdminAuthenticated(req);
     if (!authed) {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
@@ -297,6 +286,7 @@ export async function PATCH(req: Request) {
           })
         )
       );
+      revalidateTag("products", { expire: 0 });
       return NextResponse.json({ success: true });
     }
 
@@ -309,6 +299,7 @@ export async function PATCH(req: Request) {
           })
         )
       );
+      revalidateTag("products", { expire: 0 });
       return NextResponse.json({ success: true });
     }
 
@@ -319,7 +310,7 @@ export async function PATCH(req: Request) {
   } catch (error) {
     console.error("Error reordering products:", error);
     return NextResponse.json(
-      { error: "Failed to reorder products", details: String(error) },
+      { error: "Failed to reorder products" },
       { status: 500 }
     );
   }

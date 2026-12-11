@@ -33,15 +33,17 @@ export default function Collection({
       ? initialCategory
       : "Featured Collection";
   const [selectedCategory, setSelectedCategory] = useState(resolvedInitialCategory);
+  const [prevInitialCategory, setPrevInitialCategory] = useState(initialCategory);
   const [allProducts, setAllProducts] = useState<ProductItem[]>(PRODUCTS);
   const sectionRef = useRef<HTMLElement>(null);
   const hasFetchedRef = useRef(false);
 
-  useEffect(() => {
+  if (initialCategory !== prevInitialCategory) {
+    setPrevInitialCategory(initialCategory);
     if (initialCategory && HOME_CATEGORIES.includes(initialCategory)) {
       setSelectedCategory(initialCategory);
     }
-  }, [initialCategory]);
+  }
 
   useEffect(() => {
     let cancelled = false;
