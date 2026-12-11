@@ -53,14 +53,45 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const isAdmin = searchParams.get("admin") === "1";
 
-    let dbProducts = await prisma.product.findMany({
+    const publicSelect = {
+      id: true,
+      code: true,
+      price: true,
+      numericPrice: true,
+      category: true,
+      categories: true,
+      image: true,
+      description: true,
+      dimensions: true,
+      relatedProducts: true,
+      featured: true,
+      sortOrder: true,
+    } as const;
+
+    let dbProducts: Array<{
+      id: string;
+      code: string;
+      price: string;
+      numericPrice: number;
+      category: string;
+      categories: string;
+      image: string;
+      images?: string;
+      description: string | null;
+      dimensions: string | null;
+      relatedProducts: string;
+      featured: boolean;
+      sortOrder: number;
+    }> = await prisma.product.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      ...(isAdmin ? {} : { select: publicSelect }),
     });
 
     if (dbProducts.length === 0) {
       await ensureSeeded();
       dbProducts = await prisma.product.findMany({
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        ...(isAdmin ? {} : { select: publicSelect }),
       });
     }
 
@@ -115,7 +146,11 @@ export async function GET(req: Request) {
       };
     });
 
-    return NextResponse.json(formatted);
+    return NextResponse.json(formatted, {
+      headers: isAdmin
+        ? { "Cache-Control": "no-store" }
+        : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    });
   } catch (error) {
     console.error("Failed to fetch products from database, falling back to static:", error);
     return NextResponse.json(PRODUCTS);
