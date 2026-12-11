@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import {
+  getProductDetailById,
   parseRelatedCodes,
   syncBidirectionalRelatedProducts,
 } from "@/lib/relatedProducts";
@@ -31,121 +32,13 @@ export async function GET(
   const { id } = await params;
 
   try {
-    const product = await prisma.product.findFirst({
-      where: {
-        OR: [{ id }, { code: id.toUpperCase() }],
-      },
-    });
+    const product = await getProductDetailById(id);
 
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    let categoriesList: string[] = [];
-    try {
-      categoriesList = JSON.parse(product.categories || "[]");
-    } catch {
-      categoriesList = [product.category];
-    }
-
-    let imagesList: string[] = [];
-    try {
-      imagesList = JSON.parse(product.images || "[]");
-    } catch {
-      imagesList = [];
-    }
-
-    const relatedCodes = parseRelatedCodes(product.relatedProducts);
-    const selfCode = product.code.toUpperCase();
-
-    const matched = await prisma.product.findMany({
-      where: {
-        OR: [
-          ...(relatedCodes.length > 0 ? [{ code: { in: relatedCodes } }] : []),
-          { relatedProducts: { contains: `"${selfCode}"` } },
-        ],
-      },
-      select: {
-        id: true,
-        code: true,
-        price: true,
-        numericPrice: true,
-        category: true,
-        image: true,
-        dimensions: true,
-        relatedProducts: true,
-      },
-    });
-
-    const exactReverseMatches = matched.filter((item) => {
-      if (item.code.toUpperCase() === selfCode) return false;
-      if (relatedCodes.includes(item.code.toUpperCase())) return true;
-      return parseRelatedCodes(item.relatedProducts).includes(selfCode);
-    });
-
-    // Include sibling variants from reverse-matched products (e.g. if A lists [B, C], B sees both A and C)
-    const siblingCodes = exactReverseMatches.flatMap((item) =>
-      parseRelatedCodes(item.relatedProducts)
-    );
-
-    const orderedCodes = Array.from(
-      new Set([
-        ...relatedCodes,
-        ...exactReverseMatches.map((item) => item.code.toUpperCase()),
-        ...siblingCodes,
-      ])
-    ).filter((c) => c !== selfCode);
-
-    const missingSiblingCodes = orderedCodes.filter(
-      (c) => !exactReverseMatches.some((item) => item.code.toUpperCase() === c)
-    );
-
-    const extraSiblings =
-      missingSiblingCodes.length > 0
-        ? await prisma.product.findMany({
-            where: { code: { in: missingSiblingCodes } },
-            select: {
-              id: true,
-              code: true,
-              price: true,
-              numericPrice: true,
-              category: true,
-              image: true,
-              dimensions: true,
-              relatedProducts: true,
-            },
-          })
-        : [];
-
-    const byCode = new Map(
-      [...exactReverseMatches, ...extraSiblings].map((item) => [
-        item.code.toUpperCase(),
-        item,
-      ])
-    );
-
-    const relatedItems = orderedCodes
-      .map((c) => byCode.get(c))
-      .filter((item): item is NonNullable<typeof item> => Boolean(item))
-      .map((item) => ({
-        id: item.id,
-        code: item.code,
-        price: item.price,
-        numericPrice: item.numericPrice,
-        category: item.category,
-        image: item.image.startsWith("data:")
-          ? `/api/products/${encodeURIComponent(item.code)}/image`
-          : item.image,
-        dimensions: item.dimensions || "",
-      }));
-
-    return NextResponse.json({
-      ...product,
-      categories: categoriesList,
-      images: imagesList,
-      relatedProducts: orderedCodes,
-      relatedItems,
-    });
+    return NextResponse.json(product);
   } catch (error) {
     return NextResponse.json(
       { error: "Failed to find product", details: String(error) },

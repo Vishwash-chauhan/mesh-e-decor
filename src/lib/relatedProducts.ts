@@ -1,4 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import { PRODUCTS, ProductItem } from "@/data/products";
+
+export interface ProductDetailData extends ProductItem {
+  relatedItems?: ProductItem[];
+}
 
 export function parseRelatedCodes(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -82,4 +87,154 @@ export async function syncBidirectionalRelatedProducts({
       }
     })
   );
+}
+
+/**
+ * Fetches a single product by id or code with bidirectional + sibling variants resolved.
+ * Falls back to static PRODUCTS if the database is unreachable.
+ */
+export async function getProductDetailById(
+  rawId: string
+): Promise<ProductDetailData | null> {
+  const decodedId = decodeURIComponent(rawId).trim();
+
+  try {
+    const product = await prisma.product.findFirst({
+      where: {
+        OR: [{ id: decodedId }, { code: decodedId.toUpperCase() }],
+      },
+    });
+
+    if (!product) {
+      const staticMatch = PRODUCTS.find(
+        (p) =>
+          p.id === decodedId ||
+          p.code.toLowerCase() === decodedId.toLowerCase()
+      );
+      return staticMatch ? { ...staticMatch, relatedItems: [] } : null;
+    }
+
+    let categoriesList: string[] = [];
+    try {
+      categoriesList = JSON.parse(product.categories || "[]");
+    } catch {
+      categoriesList = [product.category];
+    }
+
+    let imagesList: string[] = [];
+    try {
+      imagesList = JSON.parse(product.images || "[]");
+    } catch {
+      imagesList = [];
+    }
+
+    const relatedCodes = parseRelatedCodes(product.relatedProducts);
+    const selfCode = product.code.toUpperCase();
+
+    const matched = await prisma.product.findMany({
+      where: {
+        OR: [
+          ...(relatedCodes.length > 0 ? [{ code: { in: relatedCodes } }] : []),
+          { relatedProducts: { contains: `"${selfCode}"` } },
+        ],
+      },
+      select: {
+        id: true,
+        code: true,
+        price: true,
+        numericPrice: true,
+        category: true,
+        image: true,
+        dimensions: true,
+        relatedProducts: true,
+      },
+    });
+
+    const exactReverseMatches = matched.filter((item) => {
+      if (item.code.toUpperCase() === selfCode) return false;
+      if (relatedCodes.includes(item.code.toUpperCase())) return true;
+      return parseRelatedCodes(item.relatedProducts).includes(selfCode);
+    });
+
+    const siblingCodes = exactReverseMatches.flatMap((item) =>
+      parseRelatedCodes(item.relatedProducts)
+    );
+
+    const orderedCodes = Array.from(
+      new Set([
+        ...relatedCodes,
+        ...exactReverseMatches.map((item) => item.code.toUpperCase()),
+        ...siblingCodes,
+      ])
+    ).filter((c) => c !== selfCode);
+
+    const missingSiblingCodes = orderedCodes.filter(
+      (c) => !exactReverseMatches.some((item) => item.code.toUpperCase() === c)
+    );
+
+    const extraSiblings =
+      missingSiblingCodes.length > 0
+        ? await prisma.product.findMany({
+            where: { code: { in: missingSiblingCodes } },
+            select: {
+              id: true,
+              code: true,
+              price: true,
+              numericPrice: true,
+              category: true,
+              image: true,
+              dimensions: true,
+              relatedProducts: true,
+            },
+          })
+        : [];
+
+    const byCode = new Map(
+      [...exactReverseMatches, ...extraSiblings].map((item) => [
+        item.code.toUpperCase(),
+        item,
+      ])
+    );
+
+    const relatedItems: ProductItem[] = orderedCodes
+      .map((c) => byCode.get(c))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      .map((item) => ({
+        id: item.id,
+        code: item.code,
+        price: item.price,
+        numericPrice: item.numericPrice,
+        category: item.category,
+        image: item.image.startsWith("data:")
+          ? `/api/products/${encodeURIComponent(item.code)}/image`
+          : item.image,
+        dimensions: item.dimensions || "",
+      }));
+
+    return {
+      id: product.id,
+      code: product.code,
+      price: product.price,
+      numericPrice: product.numericPrice,
+      category: product.category,
+      categories: categoriesList,
+      image: product.image.startsWith("data:")
+        ? `/api/products/${encodeURIComponent(product.code)}/image`
+        : product.image,
+      images: imagesList,
+      description: product.description || "",
+      dimensions: product.dimensions || "",
+      relatedProducts: orderedCodes,
+      relatedItems,
+      featured: Boolean(product.featured),
+      sortOrder: product.sortOrder,
+    };
+  } catch {
+    const staticMatch = PRODUCTS.find(
+      (p) =>
+        p.id === decodedId ||
+        p.code.toLowerCase() === decodedId.toLowerCase()
+    );
+    return staticMatch ? { ...staticMatch, relatedItems: [] } : null;
+  }
 }
