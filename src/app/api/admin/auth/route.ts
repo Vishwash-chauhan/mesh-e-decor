@@ -18,10 +18,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const isHttps =
+      req.url.startsWith("https://") ||
+      req.headers.get("x-forwarded-proto") === "https";
+
     const cookieStore = await cookies();
     cookieStore.set(ADMIN_COOKIE_NAME, createSignedSessionToken(), {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       maxAge: 60 * 60 * 24 * 7, // 7 days
       path: "/",

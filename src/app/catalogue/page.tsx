@@ -1,8 +1,25 @@
 import React, { Suspense } from "react";
+import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS, ProductItem } from "@/data/products";
 import CatalogueClient from "./CatalogueClient";
+
+export const metadata: Metadata = {
+  title: "Catalogue | Mesh ‘E’ Decor — Silver-Plated Brassware & Luxury Decor",
+  description:
+    "Browse the complete Mesh ‘E’ Decor collection of handcrafted silver-plated brassware, home decor, festive items, candle wear, gift boxes, and photo frames.",
+  alternates: {
+    canonical: "/catalogue",
+  },
+  openGraph: {
+    title: "Catalogue | Mesh ‘E’ Decor",
+    description:
+      "Browse handcrafted silver-plated brassware, home accents, festive items, and luxury gifts.",
+    url: "/catalogue",
+    type: "website",
+  },
+};
 
 async function fetchLiveCatalogueProducts(): Promise<ProductItem[]> {
   try {
