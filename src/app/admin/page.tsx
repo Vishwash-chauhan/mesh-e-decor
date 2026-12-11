@@ -73,6 +73,27 @@ export default function AdminDashboardPage() {
 
   // Delete State
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
+
+  const handleCopyProductLink = async (p: ProductData) => {
+    const productUrl = `${window.location.origin}/products/${encodeURIComponent(p.code)}`;
+    try {
+      await navigator.clipboard.writeText(productUrl);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = productUrl;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    setCopiedProductId(p.id);
+    setTimeout(() => {
+      setCopiedProductId((current) => (current === p.id ? null : current));
+    }, 2000);
+  };
 
   // Check auth and load products
   useEffect(() => {
@@ -895,6 +916,39 @@ export default function AdminDashboardPage() {
                   </Link>
 
                   <button
+                    type="button"
+                    onClick={() => handleCopyProductLink(p)}
+                    className={`flex-1 py-2 px-2.5 border text-[10px] uppercase tracking-wider font-medium flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer transition-colors ${
+                      copiedProductId === p.id
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-surface border-borderdelicate text-mute hover:text-espresso active:bg-canvas"
+                    }`}
+                    title="Copy product link"
+                  >
+                    {copiedProductId === p.id ? (
+                      <span className="material-symbols-outlined text-[15px]">check</span>
+                    ) : (
+                      <svg
+                        className="w-[15px] h-[15px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="18" cy="5" r="3" />
+                        <circle cx="6" cy="12" r="3" />
+                        <circle cx="18" cy="19" r="3" />
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                      </svg>
+                    )}
+                    <span>{copiedProductId === p.id ? "Link copied" : "Share"}</span>
+                  </button>
+
+                  <button
                     onClick={() => handleOpenEditModal(p)}
                     className="flex-1 py-2 px-2.5 bg-surface border border-espresso text-espresso hover:bg-espresso hover:text-alabaster text-[10px] uppercase tracking-wider font-medium flex items-center justify-center gap-1.5 min-h-[40px] active:bg-espresso active:text-white cursor-pointer"
                   >
@@ -1087,6 +1141,40 @@ export default function AdminDashboardPage() {
                               visibility
                             </span>
                           </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCopyProductLink(p)}
+                            className={`p-1.5 border transition-all cursor-pointer ${
+                              copiedProductId === p.id
+                                ? "text-emerald-700 border-emerald-200 bg-emerald-50"
+                                : "text-mute hover:text-espresso border-transparent hover:border-borderdelicate"
+                            }`}
+                            title="Copy product link"
+                          >
+                            {copiedProductId === p.id ? (
+                              <span className="material-symbols-outlined text-[17px]">
+                                check
+                              </span>
+                            ) : (
+                              <svg
+                                className="w-[17px] h-[17px]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <circle cx="18" cy="5" r="3" />
+                                <circle cx="6" cy="12" r="3" />
+                                <circle cx="18" cy="19" r="3" />
+                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                              </svg>
+                            )}
+                          </button>
 
                           <button
                             onClick={() => handleOpenEditModal(p)}
@@ -1605,6 +1693,20 @@ export default function AdminDashboardPage() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Link Copied Toast */}
+      {copiedProductId && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 bg-espresso text-alabaster px-4 py-2.5 text-xs tracking-wide shadow-lg border border-borderdelicate/40 flex items-center gap-2"
+        >
+          <span className="material-symbols-outlined text-[16px] text-emerald-400">
+            check_circle
+          </span>
+          <span>Link copied</span>
         </div>
       )}
     </div>
