@@ -68,15 +68,15 @@ export default function Hero({ onOpenConcierge }: HeroProps) {
         </div>
 
         {/* Mobile Top: Collection Badge */}
-        <div className="relative z-10 pt-2 flex items-center justify-between animate-luxury-fade-up delay-75">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#1F1B18]/90 border border-goldaccent/40 rounded-full shadow-xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-goldaccent" />
-            <span className="text-[8.5px] uppercase tracking-[0.24em] text-goldaccent font-medium">
-              Handcrafted • 2026 Collection
+        <div className="relative z-10 pt-2 flex items-center justify-between gap-2 animate-luxury-fade-up delay-75">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1F1B18]/90 border border-goldaccent/40 rounded-full shadow-xs whitespace-nowrap shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-goldaccent shrink-0" />
+            <span className="text-[8.5px] uppercase tracking-[0.16em] text-goldaccent font-medium">
+              2026 Collection
             </span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#110E0C]/80 border border-borderdelicate/30 rounded-full text-[8.5px] uppercase tracking-[0.2em] text-alabaster/70 font-mono">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#110E0C]/80 border border-borderdelicate/30 rounded-full text-[8.5px] uppercase tracking-[0.14em] text-alabaster/75 font-mono whitespace-nowrap shrink-0">
             <span>Featured</span>
             <span className="text-goldaccent">•</span>
             <span>Stallion</span>
@@ -105,27 +105,27 @@ export default function Hero({ onOpenConcierge }: HeroProps) {
           <div className="flex items-center gap-2.5 w-full pt-0.5 animate-luxury-fade-up delay-450">
             <Link
               href="#collection"
-              className="luxury-cta-sheen flex-1 inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 bg-goldaccent hover:bg-golddeep text-[#14110E] text-[10px] uppercase tracking-[0.22em] font-semibold transition-all duration-300 shadow-[0_4px_20px_rgba(197,168,128,0.3)] active:scale-[0.98]"
+              className="luxury-cta-sheen flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2.5 bg-goldaccent hover:bg-golddeep text-[#14110E] text-[9.5px] uppercase tracking-[0.16em] font-semibold transition-all duration-300 shadow-[0_4px_20px_rgba(197,168,128,0.3)] active:scale-[0.98] whitespace-nowrap"
             >
               <span>Explore Collection</span>
-              <span className="material-symbols-outlined text-[15px] ml-1.5">
+              <span className="material-symbols-outlined text-[15px] ml-1.5 shrink-0">
                 arrow_forward
               </span>
             </Link>
 
             <Link
               href="/catalogue"
-              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 border border-alabaster/35 text-alabaster hover:text-goldaccent hover:border-goldaccent bg-[#1F1B18]/70 backdrop-blur-md text-[10px] uppercase tracking-[0.2em] font-medium transition-all duration-300 active:scale-[0.98]"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 border border-alabaster/35 text-alabaster hover:text-goldaccent hover:border-goldaccent bg-[#1F1B18]/70 backdrop-blur-md text-[9.5px] uppercase tracking-[0.18em] font-medium transition-all duration-300 active:scale-[0.98] whitespace-nowrap"
             >
               <span>Catalogue</span>
             </Link>
           </div>
 
           {/* Mobile Credentials Strip (Slim, elegant single line) */}
-          <div className="pt-2.5 border-t border-goldaccent/20 flex items-center justify-between text-[8.5px] uppercase tracking-[0.18em] text-alabaster/70 animate-luxury-fade-up delay-550">
+          <div className="pt-2.5 border-t border-goldaccent/20 flex items-center justify-between gap-1 text-[8px] uppercase tracking-[0.1em] text-alabaster/70 whitespace-nowrap animate-luxury-fade-up delay-550">
             <span>01 / Hand-Cast Brass</span>
             <span className="text-goldaccent/40">•</span>
-            <span>02 / Fine Silver Plating</span>
+            <span>02 / Silver Plating</span>
             <span className="text-goldaccent/40">•</span>
             <span>03 / Luxury Gifting</span>
           </div>

@@ -197,32 +197,32 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
         {/* Breadcrumb Navigation */}
         <nav
           aria-label="Breadcrumb"
-          className="w-full bg-canvas py-3.5 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80 text-[11px] text-mute uppercase tracking-[0.2em]"
+          className="w-full bg-canvas py-2.5 sm:py-3.5 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80 text-[9px] sm:text-[11px] text-mute uppercase tracking-[0.12em] sm:tracking-[0.2em]"
         >
-          <div className="max-w-7xl mx-auto flex items-center gap-2 flex-wrap">
-            <Link href="/" className="hover:text-espresso transition-colors">
+          <div className="max-w-7xl mx-auto flex items-center gap-1.5 sm:gap-2 flex-nowrap whitespace-nowrap overflow-hidden">
+            <Link href="/" className="hover:text-espresso transition-colors shrink-0">
               Home
             </Link>
-            <span className="text-mute/60">/</span>
+            <span className="text-mute/60 shrink-0">/</span>
             <Link
               href="/catalogue"
-              className="hover:text-espresso transition-colors"
+              className="hover:text-espresso transition-colors shrink-0"
             >
               Catalogue
             </Link>
-            <span className="text-mute/60">/</span>
+            <span className="text-mute/60 shrink-0">/</span>
             <Link
               href={`/catalogue?category=${encodeURIComponent(
                 getParentCategory(product.category)
               )}`}
-              className="text-subdued hover:text-espresso transition-colors"
+              className="text-subdued hover:text-espresso transition-colors truncate min-w-0"
             >
               {product.category}
             </Link>
-            <span className="text-mute/60">/</span>
+            <span className="text-mute/60 shrink-0">/</span>
             <Link
               href={`/products/${product.code}`}
-              className="text-espresso font-medium hover:text-golddeep transition-colors"
+              className="text-espresso font-medium hover:text-golddeep transition-colors shrink-0"
               aria-current="page"
             >
               {product.code}
@@ -354,39 +354,8 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
 
             {/* Right Column: Product Specifications & Actions */}
             <div className="lg:col-span-5 flex flex-col items-start animate-luxury-fade-up delay-100">
-              <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium block mb-2">
-                {product.category}
-              </span>
-              <h1 className="serif-display text-3xl sm:text-4xl lg:text-5xl text-espresso font-normal tracking-tight mb-3">
-                {product.code}
-              </h1>
-
-              <div className="serif-display text-2xl sm:text-3xl text-espresso font-normal mb-6 pb-6 border-b border-borderdelicate/80 w-full flex items-center justify-between">
-                <span>{product.price}</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-sans font-light">
-                  Tax Incl. • Free Shipping
-                </span>
-              </div>
-
-              <p className="text-[14px] sm:text-[15px] text-subdued font-light leading-relaxed mb-6">
-                {product.description ||
-                  "Hand-sculpted virgin brass specimen dipped in multi-tank electrolyte silver plating, engineered to illuminate executive suites and royal banquet halls."}
-              </p>
-
-              {product.dimensions && product.dimensions.trim().length > 0 && (
-                <div className="w-full mb-8 pb-6 border-b border-borderdelicate/80 flex items-baseline justify-between gap-4">
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-medium shrink-0">
-                    Dimensions
-                  </span>
-                  <span className="text-[13px] sm:text-[14px] text-espresso font-normal text-right">
-                    {product.dimensions}
-                  </span>
-                </div>
-              )}
-
-
               {hasCustomVariants && (
-                <div className="w-full mb-8">
+                <div className="w-full mb-6 pb-6 border-b border-borderdelicate/80">
                   <span className="block text-[10px] uppercase tracking-[0.2em] text-mute font-medium mb-3">
                     Available Variants
                   </span>
@@ -417,6 +386,31 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                       </Link>
                     ))}
                   </div>
+                </div>
+              )}
+
+              <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium block mb-2">
+                {product.category}
+              </span>
+              <h1 className="serif-display text-3xl sm:text-4xl lg:text-5xl text-espresso font-normal tracking-tight mb-3">
+                {product.code}
+              </h1>
+
+              <div className="serif-display text-2xl sm:text-3xl text-espresso font-normal mb-6 pb-6 border-b border-borderdelicate/80 w-full flex items-center justify-between">
+                <span>{product.price}</span>
+                <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-sans font-light">
+                  Tax Incl. • Free Shipping
+                </span>
+              </div>
+
+              {product.dimensions && product.dimensions.trim().length > 0 && (
+                <div className="w-full mb-8 pb-6 border-b border-borderdelicate/80 flex items-baseline justify-between gap-4">
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-medium shrink-0">
+                    Dimensions
+                  </span>
+                  <span className="text-[13px] sm:text-[14px] text-espresso font-normal text-right">
+                    {product.dimensions}
+                  </span>
                 </div>
               )}
 
@@ -480,14 +474,15 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                 </button>
               </div>
 
-              {/* Guarantees Strip */}
-              <div className="w-full pt-6 border-t border-borderdelicate/80 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-subdued font-light">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[16px] text-golddeep">
-                    local_shipping
-                  </span>
-                  <span>Express Insured Shipping</span>
-                </div>
+              {/* Product Description */}
+              <div className="w-full pt-6 border-t border-borderdelicate/80">
+                <span className="block text-[10px] uppercase tracking-[0.2em] text-mute font-medium mb-2">
+                  Description
+                </span>
+                <p className="text-[14px] sm:text-[15px] text-subdued font-light leading-relaxed">
+                  {product.description ||
+                    "Hand-sculpted virgin brass specimen dipped in multi-tank electrolyte silver plating, engineered to illuminate executive suites and royal banquet halls."}
+                </p>
               </div>
             </div>
           </div>
@@ -576,9 +571,9 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
 
         {/* Related Products Grid */}
         {relatedProducts.length > 0 && (
-          <section className="w-full bg-alabaster py-16 sm:py-24 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80">
+          <section className="w-full bg-alabaster py-8 sm:py-12 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80">
             <div className="max-w-7xl mx-auto">
-              <div className="mb-10 text-center">
+              <div className="mb-6 sm:mb-8 text-center">
                 <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium block mb-2">
                   {hasCustomVariants ? "Variants & Companion Pieces" : "Curated Repertoire"}
                 </span>
@@ -605,6 +600,9 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
         <Collection
           onInquirePiece={handleInquirePiece}
           onOpenConcierge={handleOpenConcierge}
+          initialCategory={getParentCategory(product.category)}
+          excludeProductId={product.id}
+          hideHeader
         />
       </main>
 

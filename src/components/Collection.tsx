@@ -11,6 +11,9 @@ export type { ProductItem };
 interface CollectionProps {
   onInquirePiece: (product: ProductItem) => void;
   onOpenConcierge?: () => void;
+  initialCategory?: string;
+  excludeProductId?: string;
+  hideHeader?: boolean;
 }
 
 const HOME_CATEGORIES = [
@@ -21,9 +24,22 @@ const HOME_CATEGORIES = [
 export default function Collection({
   onInquirePiece,
   onOpenConcierge,
+  initialCategory,
+  excludeProductId,
+  hideHeader = false,
 }: CollectionProps) {
-  const [selectedCategory, setSelectedCategory] = useState("Featured Collection");
+  const resolvedInitialCategory =
+    initialCategory && HOME_CATEGORIES.includes(initialCategory)
+      ? initialCategory
+      : "Featured Collection";
+  const [selectedCategory, setSelectedCategory] = useState(resolvedInitialCategory);
   const [allProducts, setAllProducts] = useState<ProductItem[]>(PRODUCTS);
+
+  useEffect(() => {
+    if (initialCategory && HOME_CATEGORIES.includes(initialCategory)) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialCategory]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,39 +72,44 @@ export default function Collection({
     };
   }, []);
 
-  const featuredList = allProducts.filter((p) => p.featured);
+  const visibleProducts = excludeProductId
+    ? allProducts.filter((p) => p.id !== excludeProductId)
+    : allProducts;
+  const featuredList = visibleProducts.filter((p) => p.featured);
   const filteredProducts = (
     selectedCategory === "Featured Collection"
       ? featuredList.length > 0
         ? featuredList
-        : allProducts
-      : allProducts.filter((p) => matchesCategory(p, selectedCategory))
+        : visibleProducts
+      : visibleProducts.filter((p) => matchesCategory(p, selectedCategory))
   ).slice(0, 6);
 
   return (
     <section
-      className="w-full bg-surface py-16 sm:py-20 lg:py-28 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80 scroll-mt-16 sm:scroll-mt-20"
+      className="w-full bg-surface py-8 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-12 border-b border-borderdelicate/80 scroll-mt-16 sm:scroll-mt-20"
       id="collection"
     >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <Reveal className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
-          <div className="inline-flex items-center justify-center gap-2 mb-3 flex-wrap">
-            <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium">
-              Handcrafted Decor
-            </span>
-            <span className="text-mute/60">•</span>
-            <span className="text-[10px] uppercase tracking-[0.24em] text-mute">
-              Signature Collections
-            </span>
-          </div>
-          <h2 className="serif-display text-3xl sm:text-5xl text-espresso font-normal mb-4">
-            Featured Collections
-          </h2>
-          <p className="text-[14px] sm:text-[15px] text-subdued max-w-xl mx-auto font-light leading-relaxed">
-            Discover our fine silver-plated brassware, elegant centerpieces, and traditional decor handcrafted to bring warmth and timeless charm to your home.
-          </p>
-        </Reveal>
+        {!hideHeader && (
+          <Reveal className="text-center max-w-3xl mx-auto mb-10 sm:mb-12">
+            <div className="inline-flex items-center justify-center gap-2 mb-3 flex-wrap">
+              <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium">
+                Handcrafted Decor
+              </span>
+              <span className="text-mute/60">•</span>
+              <span className="text-[10px] uppercase tracking-[0.24em] text-mute">
+                Signature Collections
+              </span>
+            </div>
+            <h2 className="serif-display text-3xl sm:text-5xl text-espresso font-normal mb-4">
+              Featured Collections
+            </h2>
+            <p className="text-[14px] sm:text-[15px] text-subdued max-w-xl mx-auto font-light leading-relaxed">
+              Discover our fine silver-plated brassware, elegant centerpieces, and traditional decor handcrafted to bring warmth and timeless charm to your home.
+            </p>
+          </Reveal>
+        )}
 
         {/* Elegant Minimalist Category Navigation Tabs */}
         <Reveal delayMs={100} className="flex justify-start sm:justify-center items-center overflow-x-auto no-scrollbar gap-4 sm:gap-8 pb-3 mb-12 sm:mb-16 border-b border-borderdelicate/80 -mx-4 px-4 sm:mx-0 sm:px-0">
