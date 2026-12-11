@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS, ProductItem } from "@/data/products";
 
@@ -238,3 +240,14 @@ export async function getProductDetailById(
     return staticMatch ? { ...staticMatch, relatedItems: [] } : null;
   }
 }
+
+const getUnstableCachedProductDetail = unstable_cache(
+  async (rawId: string) => getProductDetailById(rawId),
+  ["product-detail-v1"],
+  { tags: ["products"], revalidate: 300 }
+);
+
+export const getCachedProductDetailById = cache(async (rawId: string) => {
+  const normalizedKey = decodeURIComponent(rawId).trim().toUpperCase();
+  return getUnstableCachedProductDetail(normalizedKey);
+});

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { prisma } from "@/lib/prisma";
-import { PRODUCTS } from "@/data/products";
+import { getCachedProductDetailById } from "@/lib/relatedProducts";
 
 interface ProductLayoutProps {
   children: React.ReactNode;
@@ -18,50 +17,6 @@ async function resolveBaseUrl(): Promise<string> {
     "localhost:3000";
   const protocol = host.includes("localhost") ? "http" : "https";
   return `${protocol}://${host}`;
-}
-
-async function findProductRecord(rawId: string) {
-  const decodedId = decodeURIComponent(rawId).trim();
-
-  let product: {
-    code: string;
-    price: string;
-    numericPrice: number;
-    category: string;
-    image: string;
-    description?: string | null;
-  } | null = null;
-
-  try {
-    product = await prisma.product.findFirst({
-      where: {
-        OR: [{ id: decodedId }, { code: decodedId.toUpperCase() }],
-      },
-      select: {
-        code: true,
-        price: true,
-        numericPrice: true,
-        category: true,
-        image: true,
-        description: true,
-      },
-    });
-  } catch {
-    // Fallback to static PRODUCTS if DB is unreachable
-  }
-
-  if (!product) {
-    const staticMatch = PRODUCTS.find(
-      (p) =>
-        p.id === decodedId ||
-        p.code.toLowerCase() === decodedId.toLowerCase()
-    );
-    if (staticMatch) {
-      product = staticMatch;
-    }
-  }
-
-  return product;
 }
 
 function buildPublicImageUrl(baseUrl: string, code: string, image: string): string {
@@ -82,7 +37,7 @@ export async function generateMetadata({
   const { id } = await params;
   const [baseUrl, product] = await Promise.all([
     resolveBaseUrl(),
-    findProductRecord(id),
+    getCachedProductDetailById(id),
   ]);
 
   if (!product) {
@@ -135,7 +90,7 @@ export default async function ProductLayout({
   const { id } = await params;
   const [baseUrl, product] = await Promise.all([
     resolveBaseUrl(),
-    findProductRecord(id),
+    getCachedProductDetailById(id),
   ]);
 
   if (!product) {

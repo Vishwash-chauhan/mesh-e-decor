@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 import ProductDetailClient from "./ProductDetailClient";
-import { getProductDetailById } from "@/lib/relatedProducts";
-
-export const dynamic = "force-dynamic";
+import { getCachedProductDetailById } from "@/lib/relatedProducts";
 
 interface ProductPageProps {
   params: Promise<{ id: string }>;
@@ -10,7 +8,7 @@ interface ProductPageProps {
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { id } = await params;
-  const product = await getProductDetailById(id);
+  const product = await getCachedProductDetailById(id);
 
   if (!product) {
     notFound();

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import {
@@ -168,6 +169,8 @@ export async function PUT(
       });
     }
 
+    revalidateTag("products", { expire: 0 });
+
     return NextResponse.json({ success: true, product: updated });
   } catch (error) {
     return NextResponse.json(
@@ -202,6 +205,8 @@ export async function DELETE(
     await prisma.product.delete({
       where: { id: existing.id },
     });
+
+    revalidateTag("products", { expire: 0 });
 
     return NextResponse.json({ success: true, message: "Product deleted" });
   } catch (error) {

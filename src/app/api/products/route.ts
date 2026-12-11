@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { PRODUCTS } from "@/data/products";
@@ -218,6 +219,8 @@ export async function POST(req: Request) {
         nextCodes: relatedProductsArray,
       });
     }
+
+    revalidateTag("products", { expire: 0 });
 
     return NextResponse.json({ success: true, product: created }, { status: 201 });
   } catch (error: any) {
