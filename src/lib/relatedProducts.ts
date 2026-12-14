@@ -270,13 +270,30 @@ export async function getProductDetailById(
   }
 }
 
+const NOT_FOUND_CACHE_BYPASS = "__NOT_FOUND_DO_NOT_CACHE__";
+
 const getUnstableCachedProductDetail = unstable_cache(
-  async (rawId: string) => getProductDetailById(rawId),
+  async (rawId: string) => {
+    const result = await getProductDetailById(rawId);
+    if (!result) {
+      // Throw so unstable_cache never caches a 404 or transient DB miss for 5 minutes
+      throw new Error(NOT_FOUND_CACHE_BYPASS);
+    }
+    return result;
+  },
   ["product-detail-v2"],
   { tags: ["products"], revalidate: 300 }
 );
 
 export const getCachedProductDetailById = cache(async (rawId: string) => {
   const normalizedKey = decodeURIComponent(rawId).trim().toUpperCase();
-  return getUnstableCachedProductDetail(normalizedKey);
+  try {
+    return await getUnstableCachedProductDetail(normalizedKey);
+  } catch (error) {
+    if (error instanceof Error && error.message === NOT_FOUND_CACHE_BYPASS) {
+      return null;
+    }
+    // On unexpected cache error, fall back to direct uncached lookup
+    return getProductDetailById(normalizedKey);
+  }
 });
