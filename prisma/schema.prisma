@@ -20,6 +20,7 @@ model Product {
   dimensions      String?
   relatedProducts String   @default("[]") // JSON array string of related product codes
   inStock         Boolean  @default(true)
+  visible         Boolean  @default(true)
   featured        Boolean  @default(false)
   sortOrder    Int      @default(0)
   createdAt    DateTime @default(now())

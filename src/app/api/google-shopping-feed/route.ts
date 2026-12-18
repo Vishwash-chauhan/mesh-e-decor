@@ -46,6 +46,7 @@ export async function GET() {
 
   try {
     const dbProducts = await prisma.product.findMany({
+      where: { visible: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       select: {
         code: true,

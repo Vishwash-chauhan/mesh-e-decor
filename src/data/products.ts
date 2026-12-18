@@ -11,6 +11,7 @@ export interface ProductItem {
   dimensions?: string;
   relatedProducts?: string[];
   inStock?: boolean;
+  visible?: boolean;
   featured?: boolean;
   sortOrder?: number;
 }

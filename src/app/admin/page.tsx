@@ -18,6 +18,7 @@ interface ProductData {
   dimensions?: string;
   relatedProducts?: string[];
   inStock?: boolean;
+  visible?: boolean;
   featured?: boolean;
   sortOrder?: number;
 }
@@ -60,6 +61,7 @@ export default function AdminDashboardPage() {
   const [relatedDropdownOpen, setRelatedDropdownOpen] = useState(false);
   const [relatedSearch, setRelatedSearch] = useState("");
   const [inStock, setInStock] = useState(true);
+  const [visible, setVisible] = useState(true);
   const [featured, setFeatured] = useState(false);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
   const [featuredNotice, setFeaturedNotice] = useState<string | null>(null);
@@ -177,6 +179,7 @@ export default function AdminDashboardPage() {
     setRelatedDropdownOpen(false);
     setRelatedSearch("");
     setInStock(true);
+    setVisible(true);
     setFeatured(false);
     setFormError(null);
     setUploadError(null);
@@ -216,6 +219,7 @@ export default function AdminDashboardPage() {
     setRelatedDropdownOpen(false);
     setRelatedSearch("");
     setInStock(p.inStock ?? true);
+    setVisible(p.visible ?? true);
     setFeatured(Boolean(p.featured));
     setFormError(null);
     setUploadError(null);
@@ -538,6 +542,7 @@ export default function AdminDashboardPage() {
       dimensions: dimensions.trim(),
       relatedProducts,
       inStock,
+      visible,
       featured,
     };
 
@@ -1412,33 +1417,63 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Stock Availability Toggle (In Stock by default) */}
-              <div className="flex items-center justify-between gap-3 p-3 bg-surface border border-borderdelicate">
-                <div>
-                  <span className="block text-[10px] uppercase tracking-[0.18em] text-espresso font-semibold">
-                    Stock Availability
-                  </span>
-                  <span className="text-[11px] text-mute">
-                    {inStock
-                      ? "In Stock — available for customers to order"
-                      : "Out of Stock — marked unavailable on product page"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={inStock}
-                  onClick={() => setInStock((prev) => !prev)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    inStock ? "bg-emerald-600" : "bg-red-500/80"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
-                      inStock ? "translate-x-6" : "translate-x-1"
+              {/* Stock Availability & Catalogue Visibility Toggles */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-center justify-between gap-3 p-3 bg-surface border border-borderdelicate">
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.18em] text-espresso font-semibold">
+                      Stock Availability
+                    </span>
+                    <span className="text-[11px] text-mute">
+                      {inStock
+                        ? "In Stock — available to order"
+                        : "Out of Stock — shown as unavailable"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={inStock}
+                    onClick={() => setInStock((prev) => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      inStock ? "bg-emerald-600" : "bg-red-500/80"
                     }`}
-                  />
-                </button>
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        inStock ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 p-3 bg-surface border border-borderdelicate">
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-[0.18em] text-espresso font-semibold">
+                      Catalogue Visibility
+                    </span>
+                    <span className="text-[11px] text-mute">
+                      {visible
+                        ? "Listed — visible in storefront"
+                        : "Hidden — unlisted from catalogue"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={visible}
+                    onClick={() => setVisible((prev) => !prev)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      visible ? "bg-espresso" : "bg-mute/40"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        visible ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
 
               {/* Price & Primary Category */}

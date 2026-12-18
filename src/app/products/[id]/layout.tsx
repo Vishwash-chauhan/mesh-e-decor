@@ -46,6 +46,17 @@ export async function generateMetadata({
     };
   }
 
+  if (product.visible === false) {
+    return {
+      title: "Product Unavailable | Mesh ‘E’ Decor",
+      description: "This product is currently unavailable or no longer listed in our catalogue.",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
   const title = `${product.code} — ${product.price} | Mesh ‘E’ Decor`;
   const description = `${product.code} • Price: ${product.price} • ${product.category}. ${
     product.description ||
@@ -96,7 +107,7 @@ export default async function ProductLayout({
     getCachedProductDetailById(id),
   ]);
 
-  if (!product) {
+  if (!product || product.visible === false) {
     return <>{children}</>;
   }
 

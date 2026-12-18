@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const dbProducts = await prisma.product.findMany({
+      where: { visible: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       select: {
         code: true,

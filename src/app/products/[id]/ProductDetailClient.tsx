@@ -120,6 +120,56 @@ export default function ProductDetailClient({
     product.relatedItems && product.relatedItems.length > 0
   );
   const isOutOfStock = product.inStock === false;
+  const isHidden = product.visible === false;
+
+  if (isHidden) {
+    const unavailableWhatsappMessage = `Hello Mesh ‘E’ Decor, I came across a link for product ${product.code} which is currently unavailable. Could you please let me know if it or a similar piece is available?`;
+    const unavailableWhatsappUrl = `https://wa.me/917042005637?text=${encodeURIComponent(unavailableWhatsappMessage)}`;
+
+    return (
+      <div className="min-h-screen flex flex-col bg-alabaster text-espresso font-light">
+        <Navbar onOpenConcierge={() => setModalOpen(true)} />
+        <main className="w-full flex-grow flex items-center justify-center px-4 sm:px-6 py-20 sm:py-28">
+          <div className="max-w-lg w-full text-center bg-canvas border border-borderdelicate/90 p-8 sm:p-12 shadow-xs">
+            <span className="text-[10px] uppercase tracking-[0.3em] text-golddeep font-medium block mb-3">
+              Product Unavailable
+            </span>
+            <h1 className="serif-display text-3xl sm:text-4xl text-espresso font-normal mb-4">
+              This Product Is No Longer Available
+            </h1>
+            <p className="text-[14px] text-subdued font-light leading-relaxed mb-8">
+              The piece <span className="text-espresso font-medium">{product.code}</span> is currently unlisted from our public catalogue and unavailable for direct purchase.
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+              <Link
+                href="/catalogue"
+                className="px-6 py-3.5 bg-espresso text-alabaster hover:bg-[#2A2622] text-[10px] uppercase tracking-[0.22em] font-medium transition-colors text-center"
+              >
+                Explore Our Catalogue
+              </Link>
+              <a
+                href={unavailableWhatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3.5 border border-borderdelicate bg-surface hover:border-espresso text-espresso text-[10px] uppercase tracking-[0.22em] font-medium transition-colors text-center"
+              >
+                Inquire on WhatsApp
+              </a>
+            </div>
+          </div>
+        </main>
+        <Footer />
+        <InquiryModal
+          isOpen={modalOpen}
+          onClose={() => {
+            setModalOpen(false);
+            setSelectedProduct(null);
+          }}
+          product={null}
+        />
+      </div>
+    );
+  }
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;

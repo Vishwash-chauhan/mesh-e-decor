@@ -155,6 +155,7 @@ export async function getProductDetailById(
         image: true,
         dimensions: true,
         inStock: true,
+        visible: true,
         relatedProducts: true,
       },
     });
@@ -214,6 +215,7 @@ export async function getProductDetailById(
               image: true,
               dimensions: true,
               inStock: true,
+              visible: true,
               relatedProducts: true,
             },
           })
@@ -229,7 +231,9 @@ export async function getProductDetailById(
     const relatedItems: ProductItem[] = [];
     for (const ref of allOrderedRefs) {
       const found = byId.get(ref) || byCode.get(ref.toUpperCase());
-      if (!found || found.id === selfId || seenIds.has(found.id)) continue;
+      if (!found || found.id === selfId || seenIds.has(found.id) || found.visible === false) {
+        continue;
+      }
       seenIds.add(found.id);
       relatedItems.push({
         id: found.id,
@@ -261,6 +265,7 @@ export async function getProductDetailById(
       relatedProducts: relatedItems.map((item) => item.id),
       relatedItems,
       inStock: product.inStock ?? true,
+      visible: product.visible ?? true,
       featured: Boolean(product.featured),
       sortOrder: product.sortOrder,
     };

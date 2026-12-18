@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 async function fetchLiveCatalogueProducts(): Promise<ProductItem[]> {
   try {
     const dbProducts = await prisma.product.findMany({
+      where: { visible: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       select: {
         id: true,

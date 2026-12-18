@@ -26,6 +26,7 @@ async function ensureSeeded() {
         dimensions: p.dimensions || "",
         relatedProducts: JSON.stringify(p.relatedProducts || []),
         inStock: p.inStock ?? true,
+        visible: p.visible ?? true,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : idx,
       })),
@@ -51,6 +52,7 @@ export async function GET(req: Request) {
       dimensions: true,
       relatedProducts: true,
       inStock: true,
+      visible: true,
       featured: true,
       sortOrder: true,
     } as const;
@@ -68,9 +70,11 @@ export async function GET(req: Request) {
       dimensions: string | null;
       relatedProducts: string;
       inStock: boolean;
+      visible: boolean;
       featured: boolean;
       sortOrder: number;
     }> = await prisma.product.findMany({
+      ...(isAdmin ? {} : { where: { visible: true } }),
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
       ...(isAdmin ? {} : { select: publicSelect }),
     });
@@ -78,6 +82,7 @@ export async function GET(req: Request) {
     if (dbProducts.length === 0) {
       await ensureSeeded();
       dbProducts = await prisma.product.findMany({
+        ...(isAdmin ? {} : { where: { visible: true } }),
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
         ...(isAdmin ? {} : { select: publicSelect }),
       });
@@ -130,6 +135,7 @@ export async function GET(req: Request) {
         dimensions: p.dimensions || "",
         relatedProducts: relatedList,
         inStock: p.inStock ?? true,
+        visible: p.visible ?? true,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
@@ -168,6 +174,7 @@ export async function POST(req: Request) {
       dimensions,
       relatedProducts,
       inStock,
+      visible,
       featured,
     } = body;
 
@@ -237,6 +244,7 @@ export async function POST(req: Request) {
         dimensions: dimensions ? String(dimensions).trim() : "",
         relatedProducts: JSON.stringify(relatedProductsArray),
         inStock: inStock === undefined ? true : Boolean(inStock),
+        visible: visible === undefined ? true : Boolean(visible),
         featured: isFeatured,
         sortOrder: nextSortOrder,
       },
