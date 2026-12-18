@@ -17,6 +17,7 @@ interface ProductData {
   description?: string;
   dimensions?: string;
   relatedProducts?: string[];
+  inStock?: boolean;
   featured?: boolean;
   sortOrder?: number;
 }
@@ -58,6 +59,7 @@ export default function AdminDashboardPage() {
   const [relatedProducts, setRelatedProducts] = useState<string[]>([]);
   const [relatedDropdownOpen, setRelatedDropdownOpen] = useState(false);
   const [relatedSearch, setRelatedSearch] = useState("");
+  const [inStock, setInStock] = useState(true);
   const [featured, setFeatured] = useState(false);
   const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
   const [featuredNotice, setFeaturedNotice] = useState<string | null>(null);
@@ -174,6 +176,7 @@ export default function AdminDashboardPage() {
     setRelatedProducts([]);
     setRelatedDropdownOpen(false);
     setRelatedSearch("");
+    setInStock(true);
     setFeatured(false);
     setFormError(null);
     setUploadError(null);
@@ -212,6 +215,7 @@ export default function AdminDashboardPage() {
     setRelatedProducts(normalizedRelatedIds);
     setRelatedDropdownOpen(false);
     setRelatedSearch("");
+    setInStock(p.inStock ?? true);
     setFeatured(Boolean(p.featured));
     setFormError(null);
     setUploadError(null);
@@ -533,6 +537,7 @@ export default function AdminDashboardPage() {
       description: description.trim(),
       dimensions: dimensions.trim(),
       relatedProducts,
+      inStock,
       featured,
     };
 
@@ -1405,6 +1410,35 @@ export default function AdminDashboardPage() {
                     </span>
                   </button>
                 </div>
+              </div>
+
+              {/* Stock Availability Toggle (In Stock by default) */}
+              <div className="flex items-center justify-between gap-3 p-3 bg-surface border border-borderdelicate">
+                <div>
+                  <span className="block text-[10px] uppercase tracking-[0.18em] text-espresso font-semibold">
+                    Stock Availability
+                  </span>
+                  <span className="text-[11px] text-mute">
+                    {inStock
+                      ? "In Stock — available for customers to order"
+                      : "Out of Stock — marked unavailable on product page"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={inStock}
+                  onClick={() => setInStock((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    inStock ? "bg-emerald-600" : "bg-red-500/80"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                      inStock ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
               </div>
 
               {/* Price & Primary Category */}

@@ -123,7 +123,10 @@ export default async function ProductLayout({
       url: productUrl,
       priceCurrency: "INR",
       price: product.numericPrice,
-      availability: "https://schema.org/InStock",
+      availability:
+        product.inStock === false
+          ? "https://schema.org/OutOfStock"
+          : "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: {
         "@type": "Organization",

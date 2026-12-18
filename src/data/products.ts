@@ -10,6 +10,7 @@ export interface ProductItem {
   description?: string;
   dimensions?: string;
   relatedProducts?: string[];
+  inStock?: boolean;
   featured?: boolean;
   sortOrder?: number;
 }

@@ -17,8 +17,10 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
+  const isOutOfStock = product.inStock === false;
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product, 1);
     setAdded(true);
     setTimeout(() => setAdded(false), 3000);
@@ -37,13 +39,20 @@ export default function ProductCard({
       >
         <Image
           alt={product.code}
-          className="w-full h-full object-cover object-center group-hover:scale-[1.045] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className={`w-full h-full object-cover object-center group-hover:scale-[1.045] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isOutOfStock ? "opacity-80" : ""
+          }`}
           src={product.image}
           fill
           sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
           quality={75}
           unoptimized={product.image.startsWith("data:")}
         />
+        {isOutOfStock && (
+          <div className="absolute top-3 right-3 bg-alabaster/95 backdrop-blur-md px-3 py-1 border border-borderdelicate/80 text-[8.5px] uppercase tracking-[0.22em] text-espresso/85 font-medium shadow-xs z-10">
+            Out of Stock
+          </div>
+        )}
         {/* Subtle bottom luxury hover veil */}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-espresso/45 via-espresso/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none flex items-end justify-between px-3.5 pb-3">
           <span className="text-[9px] uppercase tracking-[0.22em] text-alabaster/95 font-medium translate-y-1.5 group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
@@ -72,13 +81,22 @@ export default function ProductCard({
           </span>
           <button
             onClick={handleAddToCart}
-            className={`text-[10px] uppercase tracking-[0.2em] py-2 border-b transition-all duration-300 cursor-pointer min-h-[44px] flex items-center gap-1 active:scale-95 ${
-              added
-                ? "text-golddeep border-golddeep font-medium"
-                : "text-espresso hover:text-golddeep border-espresso hover:border-golddeep"
+            disabled={isOutOfStock}
+            className={`text-[10px] uppercase tracking-[0.2em] py-2 border-b transition-all duration-300 min-h-[44px] flex items-center gap-1 ${
+              isOutOfStock
+                ? "text-mute border-transparent cursor-not-allowed"
+                : added
+                ? "text-golddeep border-golddeep font-medium cursor-pointer active:scale-95"
+                : "text-espresso hover:text-golddeep border-espresso hover:border-golddeep cursor-pointer active:scale-95"
             }`}
           >
-            <span>{added ? "Added to Cart ✓" : "Add to Cart"}</span>
+            <span>
+              {isOutOfStock
+                ? "Out of Stock"
+                : added
+                ? "Added to Cart ✓"
+                : "Add to Cart"}
+            </span>
           </button>
         </div>
       </div>

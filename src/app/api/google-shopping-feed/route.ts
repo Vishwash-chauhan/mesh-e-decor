@@ -41,6 +41,7 @@ export async function GET() {
     category: string;
     image: string;
     description?: string | null;
+    inStock?: boolean;
   }> = [];
 
   try {
@@ -52,6 +53,7 @@ export async function GET() {
         category: true,
         image: true,
         description: true,
+        inStock: true,
       },
     });
     if (dbProducts.length > 0) {
@@ -83,7 +85,7 @@ export async function GET() {
       <g:link>${escapeXml(productUrl)}</g:link>
       <g:image_link>${escapeXml(imageUrl)}</g:image_link>
       <g:condition>new</g:condition>
-      <g:availability>in_stock</g:availability>
+      <g:availability>${p.inStock === false ? "out_of_stock" : "in_stock"}</g:availability>
       <g:price>${escapeXml(priceInr)}</g:price>
       <g:brand>Mesh ‘E’ Decor</g:brand>
       <g:mpn>${escapeXml(p.code)}</g:mpn>

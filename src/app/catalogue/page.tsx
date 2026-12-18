@@ -33,6 +33,7 @@ async function fetchLiveCatalogueProducts(): Promise<ProductItem[]> {
         category: true,
         categories: true,
         image: true,
+        inStock: true,
         featured: true,
         sortOrder: true,
       },
@@ -62,6 +63,7 @@ async function fetchLiveCatalogueProducts(): Promise<ProductItem[]> {
         category: p.category,
         categories: categoriesList,
         image: resolvedCoverImage,
+        inStock: p.inStock ?? true,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };

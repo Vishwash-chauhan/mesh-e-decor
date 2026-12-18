@@ -25,6 +25,7 @@ async function ensureSeeded() {
         description: p.description || "",
         dimensions: p.dimensions || "",
         relatedProducts: JSON.stringify(p.relatedProducts || []),
+        inStock: p.inStock ?? true,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : idx,
       })),
@@ -49,6 +50,7 @@ export async function GET(req: Request) {
       description: true,
       dimensions: true,
       relatedProducts: true,
+      inStock: true,
       featured: true,
       sortOrder: true,
     } as const;
@@ -65,6 +67,7 @@ export async function GET(req: Request) {
       description: string | null;
       dimensions: string | null;
       relatedProducts: string;
+      inStock: boolean;
       featured: boolean;
       sortOrder: number;
     }> = await prisma.product.findMany({
@@ -126,6 +129,7 @@ export async function GET(req: Request) {
         description: p.description || "",
         dimensions: p.dimensions || "",
         relatedProducts: relatedList,
+        inStock: p.inStock ?? true,
         featured: Boolean(p.featured),
         sortOrder: typeof p.sortOrder === "number" ? p.sortOrder : index,
       };
@@ -163,6 +167,7 @@ export async function POST(req: Request) {
       description,
       dimensions,
       relatedProducts,
+      inStock,
       featured,
     } = body;
 
@@ -231,6 +236,7 @@ export async function POST(req: Request) {
         description: description || "",
         dimensions: dimensions ? String(dimensions).trim() : "",
         relatedProducts: JSON.stringify(relatedProductsArray),
+        inStock: inStock === undefined ? true : Boolean(inStock),
         featured: isFeatured,
         sortOrder: nextSortOrder,
       },

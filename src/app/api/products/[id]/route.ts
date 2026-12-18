@@ -59,6 +59,7 @@ export async function PUT(
       description,
       dimensions,
       relatedProducts,
+      inStock,
       featured,
     } = body;
 
@@ -149,6 +150,7 @@ export async function PUT(
         ...(relatedProducts !== undefined
           ? { relatedProducts: JSON.stringify(nextRelatedRefs) }
           : {}),
+        ...(inStock !== undefined ? { inStock: Boolean(inStock) } : {}),
         ...(featured !== undefined ? { featured: Boolean(featured) } : {}),
       },
     });

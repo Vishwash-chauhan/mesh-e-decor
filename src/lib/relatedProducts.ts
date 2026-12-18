@@ -154,6 +154,7 @@ export async function getProductDetailById(
         category: true,
         image: true,
         dimensions: true,
+        inStock: true,
         relatedProducts: true,
       },
     });
@@ -212,6 +213,7 @@ export async function getProductDetailById(
               category: true,
               image: true,
               dimensions: true,
+              inStock: true,
               relatedProducts: true,
             },
           })
@@ -239,6 +241,7 @@ export async function getProductDetailById(
           ? `/api/products/${encodeURIComponent(found.code)}/image`
           : found.image,
         dimensions: found.dimensions || "",
+        inStock: found.inStock ?? true,
       });
     }
 
@@ -257,6 +260,7 @@ export async function getProductDetailById(
       dimensions: product.dimensions || "",
       relatedProducts: relatedItems.map((item) => item.id),
       relatedItems,
+      inStock: product.inStock ?? true,
       featured: Boolean(product.featured),
       sortOrder: product.sortOrder,
     };

@@ -119,8 +119,10 @@ export default function ProductDetailClient({
   const hasCustomVariants = Boolean(
     product.relatedItems && product.relatedItems.length > 0
   );
+  const isOutOfStock = product.inStock === false;
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product, quantity);
     setAdded(true);
     setTimeout(() => setAdded(false), 3000);
@@ -128,7 +130,16 @@ export default function ProductDetailClient({
 
   const handleOrderOnWhatsApp = () => {
     const currentUrl = typeof window !== "undefined" ? window.location.href : "";
-    const message = `Hello Mesh ‘E’ Decor, I would like to place an order:
+    const message = isOutOfStock
+      ? `Hello Mesh ‘E’ Decor, I saw that this product is currently Out of Stock and would like to inquire about availability / pre-order:
+
+• Product: ${product.code}
+• Category: ${product.category}
+
+Product Link: ${currentUrl}
+
+Kindly let me know when it will be back in stock. Thank you!`
+      : `Hello Mesh ‘E’ Decor, I would like to place an order:
 
 • Product: ${product.code}
 • Category: ${product.category}
@@ -222,6 +233,12 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                     <div className="absolute top-4 left-4 bg-alabaster/95 backdrop-blur-md px-3 py-1.5 border border-borderdelicate/60 text-[9px] uppercase tracking-[0.22em] text-golddeep font-medium shadow-xs z-10">
                       {product.code} • Handcrafted
                     </div>
+
+                    {isOutOfStock && (
+                      <div className="absolute top-4 right-4 bg-alabaster/95 backdrop-blur-md px-3 py-1.5 border border-borderdelicate/80 text-[9px] uppercase tracking-[0.22em] text-espresso/85 font-medium shadow-xs z-10">
+                        Out of Stock
+                      </div>
+                    )}
 
                     {/* Navigation Arrows (Move pics Left & Right) - Only shown if multiple images */}
                     {allImages.length > 1 && (
@@ -353,11 +370,17 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                 {product.code}
               </h1>
 
-              <div className="serif-display text-2xl sm:text-3xl text-espresso font-normal mb-6 pb-6 border-b border-borderdelicate/80 w-full flex items-center justify-between">
+              <div className="serif-display text-2xl sm:text-3xl text-espresso font-normal mb-6 pb-6 border-b border-borderdelicate/80 w-full flex items-center justify-between gap-3">
                 <span>{product.price}</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-sans font-light">
-                  Tax Incl. • Free Shipping
-                </span>
+                {isOutOfStock ? (
+                  <span className="px-3 py-1 bg-canvas border border-borderdelicate text-subdued text-[10px] uppercase tracking-[0.22em] font-sans font-medium">
+                    Out of Stock
+                  </span>
+                ) : (
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-mute font-sans font-light">
+                    Tax Incl. • Free Shipping
+                  </span>
+                )}
               </div>
 
               {product.dimensions && product.dimensions.trim().length > 0 && (
@@ -372,49 +395,60 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
               )}
 
               {/* Quantity Controller */}
-              <div className="w-full mb-8">
-                <label className="block text-[10px] uppercase tracking-[0.2em] text-mute font-medium mb-2">
-                  Select Quantity
-                </label>
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="w-11 h-11 border border-borderdelicate bg-surface text-espresso font-medium flex items-center justify-center hover:bg-espresso hover:text-alabaster transition-colors cursor-pointer text-base"
-                    >
-                      -
-                    </button>
-                    <span className="serif-display text-xl font-medium min-w-[2.5rem] text-center">
-                      {quantity}
+              {!isOutOfStock && (
+                <div className="w-full mb-8">
+                  <label className="block text-[10px] uppercase tracking-[0.2em] text-mute font-medium mb-2">
+                    Select Quantity
+                  </label>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className="w-11 h-11 border border-borderdelicate bg-surface text-espresso font-medium flex items-center justify-center hover:bg-espresso hover:text-alabaster transition-colors cursor-pointer text-base"
+                      >
+                        -
+                      </button>
+                      <span className="serif-display text-xl font-medium min-w-[2.5rem] text-center">
+                        {quantity}
+                      </span>
+                      <button
+                        onClick={() => setQuantity(quantity + 1)}
+                        className="w-11 h-11 border border-borderdelicate bg-surface text-espresso font-medium flex items-center justify-center hover:bg-espresso hover:text-alabaster transition-colors cursor-pointer text-base"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="text-[11px] text-mute">
+                      (Total: ₹
+                      {(product.numericPrice * quantity).toLocaleString("en-IN")})
                     </span>
-                    <button
-                      onClick={() => setQuantity(quantity + 1)}
-                      className="w-11 h-11 border border-borderdelicate bg-surface text-espresso font-medium flex items-center justify-center hover:bg-espresso hover:text-alabaster transition-colors cursor-pointer text-base"
-                    >
-                      +
-                    </button>
                   </div>
-                  <span className="text-[11px] text-mute">
-                    (Total: ₹
-                    {(product.numericPrice * quantity).toLocaleString("en-IN")})
-                  </span>
                 </div>
-              </div>
+              )}
 
               {/* Action Buttons */}
               <div className="flex flex-col gap-3 w-full mb-8">
                 <button
                   onClick={handleAddToCart}
-                  className={`w-full py-4 min-h-[50px] text-[11px] uppercase tracking-[0.24em] font-medium transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm ${
-                    added
-                      ? "bg-golddeep text-alabaster"
-                      : "bg-espresso text-alabaster hover:bg-[#2A2622]"
+                  disabled={isOutOfStock}
+                  className={`w-full py-4 min-h-[50px] text-[11px] uppercase tracking-[0.24em] font-medium transition-all flex items-center justify-center gap-2 shadow-sm ${
+                    isOutOfStock
+                      ? "bg-borderdelicate/60 text-mute cursor-not-allowed"
+                      : added
+                      ? "bg-golddeep text-alabaster cursor-pointer"
+                      : "bg-espresso text-alabaster hover:bg-[#2A2622] cursor-pointer"
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]">
-                    {added ? "check" : "shopping_bag"}
+                    {isOutOfStock ? "inventory_2" : added ? "check" : "shopping_bag"}
                   </span>
-                  <span>{added ? "Added to Cart ✓" : "Add to Cart"}</span>
+                  <span>
+                    {isOutOfStock
+                      ? "Currently Out of Stock"
+                      : added
+                      ? "Added to Cart ✓"
+                      : "Add to Cart"}
+                  </span>
                 </button>
 
                 <button
@@ -428,7 +462,9 @@ Kindly confirm availability and share payment / delivery instructions. Thank you
                   >
                     <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.28-2.42 5.84a8.18 8.18 0 0 1-5.82 2.41h-.01c-1.49 0-2.95-.4-4.23-1.16l-.3-.18-3.14.82.84-3.06-.2-.31a8.19 8.19 0 0 1-1.26-4.36c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.41-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.44s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08 0 1.22.89 2.41 1.02 2.58.13.17 1.75 2.67 4.24 3.75.59.26 1.05.41 1.41.53.59.19 1.14.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z" />
                   </svg>
-                  <span>Order on WhatsApp</span>
+                  <span>
+                    {isOutOfStock ? "Inquire Availability on WhatsApp" : "Order on WhatsApp"}
+                  </span>
                 </button>
               </div>
 
